@@ -35,6 +35,14 @@ canvas {
   outline-offset: 3px;
 }
 
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
 @media print {
   .no-print {
     display: none !important;

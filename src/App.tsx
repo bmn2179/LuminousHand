@@ -36,6 +36,10 @@ interface SignItem {
   handshape: string;
   handshapeEs: string;
   colorHex?: string;
+  word?: string;
+  wordEs?: string;
+  sentence?: string;
+  sentenceEs?: string;
 }
 
 interface Tier {
@@ -130,6 +134,25 @@ const LETTER_PHONETICS: Record<string, [string, string]> = {
   V: ['vee', 'uve'], W: ['double-you', 'doble uve'], X: ['ex', 'equis'], Y: ['why', 'ye'], Z: ['zee', 'zeta'],
 };
 
+const LETTER_WORDS: Record<string, [string, string]> = {
+  A: ['Apple', 'Manzana'], B: ['Ball', 'Pelota'], C: ['Cat', 'Gato'], D: ['Dog', 'Perro'], E: ['Egg', 'Huevo'],
+  F: ['Fish', 'Pez'], G: ['Goat', 'Cabra'], H: ['Hat', 'Sombrero'], I: ['Ice', 'Hielo'], J: ['Juice', 'Jugo'],
+  K: ['Kite', 'Cometa'], L: ['Lion', 'León'], M: ['Moon', 'Luna'], N: ['Nose', 'Nariz'], O: ['Orange', 'Naranja'],
+  P: ['Pig', 'Cerdo'], Q: ['Queen', 'Reina'], R: ['Rain', 'Lluvia'], S: ['Sun', 'Sol'], T: ['Tree', 'Árbol'],
+  U: ['Umbrella', 'Paraguas'], V: ['Van', 'Camioneta'], W: ['Water', 'Agua'], X: ['Fox', 'Zorro'], Y: ['Yo-yo', 'Yoyo'], Z: ['Zebra', 'Cebra'],
+};
+
+const COLOR_SENTENCES: Record<string, [string, string]> = {
+  Red: ['The crunchy apple is bright red.', 'La manzana crujiente es roja brillante.'],
+  Blue: ['The sky is bright blue today.', 'El cielo está azul brillante hoy.'],
+  Yellow: ['The sun is warm and yellow.', 'El sol es cálido y amarillo.'],
+  Green: ['The grass is soft and green.', 'El césped es suave y verde.'],
+  Orange: ['The orange is round and sweet.', 'La naranja es redonda y dulce.'],
+  Purple: ['The grapes are purple and juicy.', 'Las uvas son moradas y jugosas.'],
+  Pink: ['The flower is soft pink.', 'La flor es rosa suave.'],
+  Teal: ['The ocean wave is teal.', 'La ola del océano es verde azulada.'],
+};
+
 const SIGNS: SignItem[] = [
   ...Object.keys(LETTER_HANDSHAPES).map((letter) => ({
     id: `letter-${letter}`,
@@ -141,6 +164,8 @@ const SIGNS: SignItem[] = [
     phoneticEs: LETTER_PHONETICS[letter][1],
     handshape: LETTER_HANDSHAPES[letter][0],
     handshapeEs: LETTER_HANDSHAPES[letter][1],
+    word: LETTER_WORDS[letter][0],
+    wordEs: LETTER_WORDS[letter][1],
   })),
   ...NUMBER_WORDS.map(([label, es, en, esShape]) => ({
     id: `number-${label}`,
@@ -164,6 +189,8 @@ const SIGNS: SignItem[] = [
     handshape: en,
     handshapeEs: esShape,
     colorHex: hex,
+    sentence: COLOR_SENTENCES[label][0],
+    sentenceEs: COLOR_SENTENCES[label][1],
   })),
 ];
 
@@ -253,7 +280,20 @@ const STR = {
     vibration: 'Vibration',
     brailleSounds: 'Braille sounds',
     language: 'Español',
-    steps: (s: SignItem) => `Sign for ${s.label}. Say it: ${s.phonetic}. ${s.handshape} Hold the shape, relax your shoulders, and check your thumb and fingers once more.`,
+    wordExample: 'Word example',
+    countingBasket: 'Musical Counting Basket',
+    basketHint: 'Tap to add stars and count aloud.',
+    tapAddStar: 'Tap to add a star',
+    resetBasket: 'Reset basket',
+    testSweep: 'Test spatial sweep',
+    testHaptic: 'Test haptic pulse',
+    reducedMotion: 'Reduced motion',
+    printFlashcards: 'Print flashcards',
+    stars: 'stars',
+    speed: 'Speed',
+    slow: 'Slow',
+    normal: 'Normal',
+    steps: (s: SignItem) => `Sign for ${s.label}. Say it: ${s.phonetic}.${s.word ? ` ${s.label} is for ${s.word}.` : ''}${s.sentence ? ` ${s.sentence}` : ''} ${s.handshape} Hold the shape, relax your shoulders, and check your thumb and fingers once more.`,
   },
   es: {
     tagline: 'Manitas pequeñas. Futuros brillantes.',
@@ -311,7 +351,20 @@ const STR = {
     vibration: 'Vibración',
     brailleSounds: 'Sonidos Braille',
     language: 'English',
-    steps: (s: SignItem) => `Seña de ${s.labelEs}. Se dice: ${s.phoneticEs}. ${s.handshapeEs} Mantén la forma, relaja los hombros y revisa tu pulgar y dedos una vez más.`,
+    wordExample: 'Ejemplo de palabra',
+    countingBasket: 'Canasta musical para contar',
+    basketHint: 'Toca para agregar estrellas y contar en voz alta.',
+    tapAddStar: 'Toca para agregar una estrella',
+    resetBasket: 'Reiniciar canasta',
+    testSweep: 'Probar barrido espacial',
+    testHaptic: 'Probar pulso háptico',
+    reducedMotion: 'Movimiento reducido',
+    printFlashcards: 'Imprimir tarjetas',
+    stars: 'estrellas',
+    speed: 'Velocidad',
+    slow: 'Lento',
+    normal: 'Normal',
+    steps: (s: SignItem) => `Seña de ${s.labelEs}. Se dice: ${s.phoneticEs}.${s.wordEs ? ` ${s.labelEs} es de ${s.wordEs}.` : ''}${s.sentenceEs ? ` ${s.sentenceEs}` : ''} ${s.handshapeEs} Mantén la forma, relaja los hombros y revisa tu pulgar y dedos una vez más.`,
   },
 };
 
@@ -323,6 +376,7 @@ interface Settings {
   sound: boolean;
   vibration: boolean;
   brailleSounds: boolean;
+  reducedMotion: boolean;
 }
 
 function useAudio() {
@@ -875,6 +929,34 @@ function AdditionPlay({ lang, tier, settings, tone, announce, t }: { lang: Lang;
   );
 }
 
+function CountingBasket({ tier, lang, settings, tone, announce, t }: { tier: Tier; lang: Lang; settings: Settings; tone: (f: number, o?: { dur?: number; gain?: number; type?: OscillatorType }) => void; announce: (m: string) => void; t: Strings }) {
+  const [target, setTarget] = useState(() => 1 + Math.floor(Math.random() * tier.numbers));
+  const [count, setCount] = useState(0);
+  const reset = () => { setTarget(1 + Math.floor(Math.random() * tier.numbers)); setCount(0); };
+  const add = () => {
+    const next = Math.min(target, count + 1);
+    setCount(next);
+    if (settings.sound) tone(392 + next * 40, { dur: 0.22, gain: 0.08, type: 'triangle' });
+    buzz(25, settings.vibration);
+    speak(String(next), lang, tier.speechRate);
+    announce(`${next} / ${target}`);
+    if (next === target) announce(t.great);
+  };
+  return (
+    <div>
+      <p className="font-bold">{t.basketHint} <span className="text-2xl">{count} / {target}</span></p>
+      <div className="mt-3 flex min-h-16 flex-wrap items-center gap-2 rounded-3xl bg-amber-100 p-3" aria-live="polite">
+        {Array.from({ length: count }, (_, i) => <span key={i} className="text-3xl" aria-hidden="true">★</span>)}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <button type="button" onClick={add} disabled={count >= target} className="rounded-full bg-amber-500 px-5 py-3 font-bold text-slate-950 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 disabled:opacity-50" style={{ minHeight: tier.targetPx }}>{t.tapAddStar}</button>
+        <button type="button" onClick={reset} className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.resetBasket}</button>
+      </div>
+      {count >= target ? <p className="mt-2 font-bold">{t.great}</p> : null}
+    </div>
+  );
+}
+
 function HoldGate({ onOpen, label }: { onOpen: () => void; label: string }) {
   const timer = useRef<number>(0);
   const start = () => { timer.current = window.setTimeout(onOpen, 1500); };
@@ -903,11 +985,13 @@ export default function App() {
   const [selectedId, setSelectedId] = useState('letter-A');
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [announcement, setAnnouncement] = useState('');
-  const [settings, setSettings] = useState<Settings>({ contrast: false, largeText: false, sound: true, vibration: true, brailleSounds: true });
+  const [settings, setSettings] = useState<Settings>({ contrast: false, largeText: false, sound: true, vibration: true, brailleSounds: true, reducedMotion: false });
   const [gateOpen, setGateOpen] = useState(false);
   const [profiles, setProfiles] = useState<string[]>(['Learner 1']);
   const [activeProfile, setActiveProfile] = useState('Learner 1');
   const [newProfile, setNewProfile] = useState('');
+  const [slowSpeech, setSlowSpeech] = useState(false);
+  const speechRate = tier.speechRate * (slowSpeech ? 0.75 : 1);
   const { tone } = useAudio();
 
   const announce = useCallback((msg: string) => setAnnouncement(msg), []);
@@ -938,7 +1022,7 @@ export default function App() {
   const toggleSetting = (key: keyof Settings) => setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
-    <div className={`${rootClass} ${textScale}`}>
+    <div className={`${rootClass} ${textScale} ${settings.reducedMotion ? 'reduced-motion' : ''}`}>
       <a href="#signs" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to signs</a>
       <div aria-live="polite" className="sr-only">{announcement}</div>
 
@@ -966,11 +1050,16 @@ export default function App() {
               ['sound', t.sound],
               ['vibration', t.vibration],
               ['brailleSounds', t.brailleSounds],
+              ['reducedMotion', t.reducedMotion],
             ] as Array<[keyof Settings, string]>).map(([key, text]) => (
               <button key={key} type="button" aria-pressed={settings[key]} onClick={() => toggleSetting(key)} className={`rounded-full border-4 px-4 py-2 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings[key] ? 'border-emerald-600 bg-emerald-500 text-white' : 'border-slate-400 bg-white text-slate-900'}`}>
                 {settings[key] ? <Check className="mr-1 inline h-4 w-4" aria-hidden="true" /> : null}{text}
               </button>
             ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" className="rounded-full bg-sky-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { if (settings.sound) PENTATONIC.forEach((f, i) => window.setTimeout(() => tone(f, { pan: -1 + (i / (PENTATONIC.length - 1)) * 2, dur: 0.16, gain: 0.07 }), i * 110)); announce(t.testSweep); }}>{t.testSweep}</button>
+            <button type="button" className="rounded-full bg-violet-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { buzz([60, 80, 60, 80, 120], settings.vibration); announce(t.testHaptic); }}>{t.testHaptic}</button>
           </div>
         </section>
 
@@ -984,7 +1073,7 @@ export default function App() {
               </button>
             ))}
           </div>
-          <p className="mt-3 font-bold">{t.progress}: {progress}% · {activeProfile}</p>
+          <p className="mt-3 font-bold">{t.progress}: {progress}% · ★ {completed.size} {t.stars} · {activeProfile}</p>
           <div className="mt-2 h-4 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full bg-gradient-to-r from-emerald-400 to-sky-500" style={{ width: `${progress}%` }} />
           </div>
@@ -1026,13 +1115,18 @@ export default function App() {
                 <h2 className="text-4xl font-black" style={selected.colorHex ? { color: selected.colorHex } : undefined}>{label(selected)}</h2>
                 <p className="mt-1 text-xl font-bold">{lang === 'es' ? selected.phoneticEs : selected.phonetic}</p>
                 <p className="mt-2 max-w-2xl font-semibold">{shape(selected)}</p>
+                {selected.word ? <p className="mt-2 text-xl font-black">{selected.label} · {lang === 'es' ? selected.wordEs : selected.word}</p> : null}
+                {selected.sentence ? <p className="mt-2 max-w-2xl font-semibold">{lang === 'es' ? selected.sentenceEs : selected.sentence}</p> : null}
               </div>
               <div className="flex flex-wrap gap-3">
-                <button type="button" className="rounded-full bg-blue-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(label(selected), lang, tier.speechRate)}>
+                <button type="button" className="rounded-full bg-blue-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(label(selected), lang, speechRate)}>
                   <Volume2 className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.hearSign}
                 </button>
-                <button type="button" className="rounded-full bg-pink-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(t.steps(selected), lang, tier.speechRate)}>
+                <button type="button" className="rounded-full bg-pink-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(t.steps(selected), lang, speechRate)}>
                   <Play className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.hearSteps}
+                </button>
+                <button type="button" aria-pressed={slowSpeech} className="rounded-full bg-amber-500 px-5 py-3 font-bold text-slate-950 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => setSlowSpeech((v) => !v)}>
+                  {t.speed}: {slowSpeech ? t.slow : t.normal}
                 </button>
                 <button type="button" className="rounded-full bg-emerald-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { markComplete(selected.id); announce(t.great); }}>
                   <Check className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.completed}
@@ -1071,6 +1165,10 @@ export default function App() {
         <section className={`${cardClass} no-print mt-6`} aria-label={t.games}>
           <h2 className="flex items-center gap-2 text-2xl font-black"><Gamepad2 aria-hidden="true" />{t.games}</h2>
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="text-xl font-black">{t.countingBasket}</h3>
+              <div className="mt-3"><CountingBasket tier={tier} lang={lang} settings={settings} tone={tone} announce={announce} t={t} /></div>
+            </div>
             <div>
               <h3 className="text-xl font-black">{t.popCount}</h3>
               <div className="mt-3"><PopAndCount tier={tier} lang={lang} settings={settings} tone={tone} announce={announce} t={t} /></div>
@@ -1128,7 +1226,10 @@ export default function App() {
                 </pre>
               </div>
               <div className="lg:col-span-2">
-                <h3 className="text-xl font-black">{t.flashcards}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-xl font-black">{t.flashcards}</h3>
+                  <button type="button" onClick={() => window.print()} className="no-print rounded-full bg-slate-900 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.printFlashcards}</button>
+                </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                   {tierSigns.map((s) => (
                     <div key={s.id} className="rounded-3xl border-4 border-slate-900 bg-white p-4 text-center text-slate-950" style={s.colorHex ? { borderColor: s.colorHex } : undefined}>
