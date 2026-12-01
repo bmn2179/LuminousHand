@@ -1,753 +1,1152 @@
 /**
- * @license
- * SPDX-License-Identifier: Apache-2.0
+ * Luminous Hand V2.0
+ * Accessible ASL learning studio for blind, low-vision, and DeafBlind learners.
+ * Zero ads, zero tracking, zero PII collection. Camera frames stay on-device.
  */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  Camera,
+  Check,
+  Eye,
+  Gamepad2,
+  Hand,
+  Languages,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Type,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  collection,
-  doc,
-  getDoc,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { Menu, X } from 'lucide-react';
-import {
-  auth,
-  db,
-  handleFirestoreError,
-  OperationType,
-  signInWithGoogle,
-  signOutUser,
-} from './firebase';
-import { buildDefaultVideoCatalog } from './data/curriculum';
-import type {
-  AgentRagFile,
-  AppRoute,
-  AslVideoEntry,
-  LearningWorkflow,
-  LessonCategory,
-} from './types/luminous';
-import { buildBaselineRagFiles } from './utils/ragTemplates';
-import { loadAllVideoBlobUrls } from './utils/localVideoStore';
-import { SunnyCharacter } from './components/Characters';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { HomeAndDashboard } from './components/HomeAndDashboard';
-import { LearningLabs } from './components/LearningLabs';
-import { VideoStudioView } from './components/VideoStudioView';
-import { SupervisorStudioView } from './components/SupervisorStudioView';
-import { ProgressView } from './components/ProgressView';
-import {
-  AboutUsView,
-  ContactSupportView,
-  PlansAndPricingView,
-  TermsAndConditionsView,
-} from './components/InfoPages';
+type Lang = 'en' | 'es';
+type TierId = 'explorers' | 'builders' | 'creators';
+type Category = 'letters' | 'numbers' | 'colors';
 
-function sanitizeId(raw: string): string {
-  return raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64) || 'item';
+interface SignItem {
+  id: string;
+  category: Category;
+  label: string;
+  labelEs: string;
+  glyph: string;
+  phonetic: string;
+  phoneticEs: string;
+  handshape: string;
+  handshapeEs: string;
+  colorHex?: string;
 }
 
-function LuminousHandApp() {
-  const [route, setRoute] = useState<AppRoute>('home');
-  const [labTab, setLabTab] = useState<LessonCategory>('alphabet');
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+interface Tier {
+  id: TierId;
+  name: string;
+  nameEs: string;
+  ages: string;
+  targetPx: number;
+  tolerance: number;
+  speechRate: number;
+  letters: number;
+  numbers: number;
+  colors: number;
+}
 
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [authMessage, setAuthMessage] = useState('');
+const TIERS: Tier[] = [
+  { id: 'explorers', name: 'Explorers', nameEs: 'Exploradores', ages: '2–3', targetPx: 64, tolerance: 24, speechRate: 0.85, letters: 6, numbers: 5, colors: 4 },
+  { id: 'builders', name: 'Builders', nameEs: 'Constructores', ages: '4–5', targetPx: 48, tolerance: 16, speechRate: 0.95, letters: 13, numbers: 10, colors: 6 },
+  { id: 'creators', name: 'Creators', nameEs: 'Creadores', ages: '6–8+', targetPx: 44, tolerance: 8, speechRate: 1, letters: 26, numbers: 20, colors: 8 },
+];
 
-  // Core app state (persisted to Firestore when signed in, local state fallback when guest)
-  const [learnerName, setLearnerName] = useState('Little Learner');
-  const [selectedPlan, setSelectedPlan] = useState<'free' | 'family' | 'classroom'>('free');
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
-  const [workflows, setWorkflows] = useState<LearningWorkflow[]>([]);
-  const [subAssignmentsCache, setSubAssignmentsCache] = useState<
-    Record<string, LearningWorkflow['subAgentAssignments']>
-  >({});
-  const [cloudVideos, setCloudVideos] = useState<AslVideoEntry[]>([]);
-  const [localPreviewMap, setLocalPreviewMap] = useState<Record<string, string>>({});
-  const [ragFiles, setRagFiles] = useState<AgentRagFile[]>(() =>
-    buildBaselineRagFiles('Little Learner', [], buildDefaultVideoCatalog())
-  );
+const LETTER_HANDSHAPES: Record<string, [string, string]> = {
+  A: ['Make a fist with your thumb resting up along the side.', 'Haz un puño con el pulgar hacia arriba al lado.'],
+  B: ['Hold four fingers straight up together, thumb tucked across your palm.', 'Mantén cuatro dedos rectos hacia arriba, con el pulgar cruzado en la palma.'],
+  C: ['Curve your hand like the letter C, thumb below and fingers above.', 'Curva la mano como la letra C, pulgar abajo y dedos arriba.'],
+  D: ['Point your index finger up and touch your thumb to your middle finger.', 'Apunta el índice hacia arriba y toca el dedo medio con el pulgar.'],
+  E: ['Curl your fingers down tight with your thumb tucked across them.', 'Dobla los dedos bien cerrados con el pulgar cruzado sobre ellos.'],
+  F: ['Touch index finger to thumb in a circle; keep the other three fingers up.', 'Toca el índice con el pulgar en círculo; deja los otros tres dedos arriba.'],
+  G: ['Point your index finger sideways, thumb close beside it.', 'Apunta el índice de lado, con el pulgar cerca.'],
+  H: ['Point index and middle fingers sideways together.', 'Apunta el índice y el dedo medio de lado, juntos.'],
+  I: ['Raise only your pinky finger, other fingers folded.', 'Levanta solo el meñique, con los demás dedos doblados.'],
+  J: ['Raise your pinky and draw the letter J in the air.', 'Levanta el meñique y dibuja la letra J en el aire.'],
+  K: ['Raise index and middle fingers; place your thumb between them.', 'Levanta índice y dedo medio; coloca el pulgar entre ellos.'],
+  L: ['Raise your thumb and index finger to make an L shape.', 'Levanta pulgar e índice para formar una L.'],
+  M: ['Fold three fingers down over your thumb.', 'Dobla tres dedos sobre el pulgar.'],
+  N: ['Fold two fingers down over your thumb.', 'Dobla dos dedos sobre el pulgar.'],
+  O: ['Curve all fingers to touch your thumb, making an O.', 'Curva todos los dedos hasta tocar el pulgar, formando una O.'],
+  P: ['Make a K handshape and point it downward.', 'Haz la forma de la K y apúntala hacia abajo.'],
+  Q: ['Make a G handshape and point it downward.', 'Haz la forma de la G y apúntala hacia abajo.'],
+  R: ['Cross your index and middle fingers, both pointing up.', 'Cruza índice y dedo medio, ambos hacia arriba.'],
+  S: ['Make a fist with your thumb across the front of your fingers.', 'Haz un puño con el pulgar cruzado al frente de los dedos.'],
+  T: ['Make a fist with your thumb poking up between index and middle fingers.', 'Haz un puño con el pulgar asomando entre índice y dedo medio.'],
+  U: ['Raise index and middle fingers together, touching.', 'Levanta índice y dedo medio juntos, tocándose.'],
+  V: ['Raise index and middle fingers apart in a V.', 'Levanta índice y dedo medio separados en V.'],
+  W: ['Raise index, middle, and ring fingers spread apart.', 'Levanta índice, dedo medio y anular separados.'],
+  X: ['Hook your index finger like a small claw.', 'Dobla el índice como una pequeña garra.'],
+  Y: ['Stretch your thumb and pinky out, middle fingers folded.', 'Estira pulgar y meñique, con los dedos del medio doblados.'],
+  Z: ['Point your index finger and draw the letter Z.', 'Apunta el índice y dibuja la letra Z.'],
+};
 
-  const learnerSaveTimerRef = useRef<number | null>(null);
+const NUMBER_WORDS: Array<[string, string, string, string]> = [
+  // label, spanish, handshape en, handshape es
+  ['1', 'uno', 'Point your index finger straight up.', 'Apunta el índice recto hacia arriba.'],
+  ['2', 'dos', 'Raise index and middle fingers in a V.', 'Levanta índice y dedo medio en V.'],
+  ['3', 'tres', 'Raise thumb, index, and middle fingers.', 'Levanta pulgar, índice y dedo medio.'],
+  ['4', 'cuatro', 'Raise four fingers, thumb tucked in.', 'Levanta cuatro dedos, pulgar guardado.'],
+  ['5', 'cinco', 'Open your whole hand, all five fingers spread.', 'Abre toda la mano, los cinco dedos separados.'],
+  ['6', 'seis', 'Touch your thumb tip to your pinky tip.', 'Toca la punta del pulgar con la del meñique.'],
+  ['7', 'siete', 'Touch your thumb tip to your ring finger tip.', 'Toca la punta del pulgar con la del anular.'],
+  ['8', 'ocho', 'Touch your thumb tip to your middle finger tip.', 'Toca la punta del pulgar con la del dedo medio.'],
+  ['9', 'nueve', 'Touch your thumb tip to your index finger tip.', 'Toca la punta del pulgar con la del índice.'],
+  ['10', 'diez', 'Raise your thumb up and give it a small shake.', 'Levanta el pulgar y muévelo un poco.'],
+  ['11', 'once', 'Flick index and middle fingers up twice.', 'Sube índice y dedo medio dos veces con un movimiento rápido.'],
+  ['12', 'doce', 'Rub your thumb across your fingertips.', 'Frota el pulgar sobre las puntas de los dedos.'],
+  ['13', 'trece', 'Flick thumb and middle finger up together.', 'Sube pulgar y dedo medio juntos con un movimiento rápido.'],
+  ['14', 'catorce', 'Raise four fingers, then fold them down once.', 'Levanta cuatro dedos y dóblalos una vez.'],
+  ['15', 'quince', 'Open your hand, then fold the fingers down once.', 'Abre la mano y dobla los dedos una vez.'],
+  ['16', 'dieciséis', 'Touch thumb to pinky and twist your wrist.', 'Toca pulgar con meñique y gira la muñeca.'],
+  ['17', 'diecisiete', 'Touch thumb to ring finger and twist your wrist.', 'Toca pulgar con anular y gira la muñeca.'],
+  ['18', 'dieciocho', 'Touch thumb to middle finger and twist your wrist.', 'Toca pulgar con dedo medio y gira la muñeca.'],
+  ['19', 'diecinueve', 'Touch thumb to index finger and twist your wrist.', 'Toca pulgar con índice y gira la muñeca.'],
+  ['20', 'veinte', 'Pinch thumb and index finger together twice.', 'Junta pulgar e índice dos veces como una pinza.'],
+];
 
-  // Load locally persisted recorded/uploaded ASL clips from IndexedDB (zero Cloud Billing)
-  useEffect(() => {
-    loadAllVideoBlobUrls().then((urls) => {
-      if (Object.keys(urls).length > 0) {
-        setLocalPreviewMap((prev) => ({ ...urls, ...prev }));
-      }
-    });
-  }, []);
+const COLORS: Array<[string, string, string, string, string]> = [
+  // label, spanish, hex, handshape en, handshape es
+  ['Red', 'Rojo', '#ef4444', 'Brush your index finger down across your lips.', 'Desliza el índice hacia abajo sobre tus labios.'],
+  ['Blue', 'Azul', '#3b82f6', 'Make a B handshape and twist it side to side.', 'Haz la forma de la B y gírala de lado a lado.'],
+  ['Yellow', 'Amarillo', '#facc15', 'Make a Y handshape and shake it gently.', 'Haz la forma de la Y y muévela suavemente.'],
+  ['Green', 'Verde', '#22c55e', 'Make a G handshape and shake it gently.', 'Haz la forma de la G y muévela suavemente.'],
+  ['Orange', 'Naranja', '#fb923c', 'Squeeze an open hand closed at your chin, like squeezing fruit.', 'Cierra la mano abierta junto a tu barbilla, como exprimiendo fruta.'],
+  ['Purple', 'Morado', '#a855f7', 'Make a P handshape and shake it gently.', 'Haz la forma de la P y muévela suavemente.'],
+  ['Pink', 'Rosa', '#ec4899', 'Brush your middle finger down across your chin.', 'Desliza el dedo medio hacia abajo sobre tu barbilla.'],
+  ['Teal', 'Verde azulado', '#14b8a6', 'Fingerspell T-E-A-L, the blue-green color.', 'Deletrea T-E-A-L, el color verde azulado.'],
+];
 
-  // Merge default curriculum video slots + Firestore saved records + session webcam blob URLs
-  const mergedVideos = useMemo<AslVideoEntry[]>(() => {
-    const defaults = buildDefaultVideoCatalog();
-    const byId = new Map<string, AslVideoEntry>();
-    for (const def of defaults) {
-      byId.set(def.id, {
-        ...def,
-        localPreviewUrl: localPreviewMap[def.id],
-      });
+const LETTER_PHONETICS: Record<string, [string, string]> = {
+  A: ['ay', 'a'], B: ['bee', 'be'], C: ['see', 'ce'], D: ['dee', 'de'], E: ['ee', 'e'], F: ['ef', 'efe'],
+  G: ['jee', 'ge'], H: ['aitch', 'hache'], I: ['eye', 'i'], J: ['jay', 'jota'], K: ['kay', 'ka'],
+  L: ['el', 'ele'], M: ['em', 'eme'], N: ['en', 'ene'], O: ['oh', 'o'], P: ['pee', 'pe'],
+  Q: ['cue', 'cu'], R: ['ar', 'erre'], S: ['es', 'ese'], T: ['tee', 'te'], U: ['you', 'u'],
+  V: ['vee', 'uve'], W: ['double-you', 'doble uve'], X: ['ex', 'equis'], Y: ['why', 'ye'], Z: ['zee', 'zeta'],
+};
+
+const SIGNS: SignItem[] = [
+  ...Object.keys(LETTER_HANDSHAPES).map((letter) => ({
+    id: `letter-${letter}`,
+    category: 'letters' as Category,
+    label: letter,
+    labelEs: letter,
+    glyph: letter,
+    phonetic: LETTER_PHONETICS[letter][0],
+    phoneticEs: LETTER_PHONETICS[letter][1],
+    handshape: LETTER_HANDSHAPES[letter][0],
+    handshapeEs: LETTER_HANDSHAPES[letter][1],
+  })),
+  ...NUMBER_WORDS.map(([label, es, en, esShape]) => ({
+    id: `number-${label}`,
+    category: 'numbers' as Category,
+    label,
+    labelEs: label,
+    glyph: label,
+    phonetic: ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'][Number(label) - 1],
+    phoneticEs: es,
+    handshape: en,
+    handshapeEs: esShape,
+  })),
+  ...COLORS.map(([label, es, hex, en, esShape]) => ({
+    id: `color-${label.toLowerCase()}`,
+    category: 'colors' as Category,
+    label,
+    labelEs: es,
+    glyph: label,
+    phonetic: label.toLowerCase(),
+    phoneticEs: es.toLowerCase(),
+    handshape: en,
+    handshapeEs: esShape,
+    colorHex: hex,
+  })),
+];
+
+const BRAILLE_DOTS: Record<string, number[]> = {
+  a: [1], b: [1, 2], c: [1, 4], d: [1, 4, 5], e: [1, 5], f: [1, 2, 4], g: [1, 2, 4, 5],
+  h: [1, 2, 5], i: [2, 4], j: [2, 4, 5], k: [1, 3], l: [1, 2, 3], m: [1, 3, 4],
+  n: [1, 3, 4, 5], o: [1, 3, 5], p: [1, 2, 3, 4], q: [1, 2, 3, 4, 5], r: [1, 2, 3, 5],
+  s: [2, 3, 4], t: [2, 3, 4, 5], u: [1, 3, 6], v: [1, 2, 3, 6], w: [2, 4, 5, 6],
+  x: [1, 3, 4, 6], y: [1, 3, 4, 5, 6], z: [1, 3, 5, 6],
+};
+const NUMBER_SIGN = [3, 4, 5, 6];
+const DIGIT_TO_LETTER: Record<string, string> = { '1': 'a', '2': 'b', '3': 'c', '4': 'd', '5': 'e', '6': 'f', '7': 'g', '8': 'h', '9': 'i', '0': 'j' };
+
+function brailleCellsFor(sign: SignItem): Array<{ dots: number[]; label: string }> {
+  if (sign.category === 'numbers') {
+    return [
+      { dots: NUMBER_SIGN, label: 'number sign' },
+      ...sign.label.split('').map((d) => ({ dots: BRAILLE_DOTS[DIGIT_TO_LETTER[d]] ?? [], label: d })),
+    ];
+  }
+  return sign.label.toLowerCase().replace(/[^a-z]/g, '').split('').map((ch) => ({ dots: BRAILLE_DOTS[ch] ?? [], label: ch.toUpperCase() }));
+}
+
+function brailleChar(dots: number[]): string {
+  const bits: Record<number, number> = { 1: 1, 2: 2, 3: 4, 4: 8, 5: 16, 6: 32 };
+  return String.fromCharCode(0x2800 + dots.reduce((sum, d) => sum + (bits[d] ?? 0), 0));
+}
+
+function brailleText(sign: SignItem): string {
+  return brailleCellsFor(sign).map((c) => brailleChar(c.dots)).join('');
+}
+
+const STR = {
+  en: {
+    tagline: 'Little hands. Bright futures.',
+    intro: 'Learn ASL signs with sound, touch, tracing, and a practice mirror — built for blind, low-vision, and DeafBlind learners, and fun for everyone.',
+    privacy: 'No ads. No tracking. No accounts. Camera frames never leave this device.',
+    chooseTier: 'Choose a tier',
+    signs: 'Signs',
+    letters: 'Letters',
+    numbers: 'Numbers',
+    colors: 'Colors',
+    hearSign: 'Hear the sign',
+    hearSteps: 'Hear the steps',
+    braille: 'Braille',
+    hearFeel: 'Hear & feel the Braille',
+    brailleHint: 'Tap a cell, or slide your finger across it: raised dots sing, empty spots tick.',
+    trace: 'Trace it',
+    traceHint: 'Draw over the shape. Sound pans left–right and rises as you move up.',
+    clear: 'Clear',
+    mirror: 'Practice mirror',
+    startCamera: 'Start camera',
+    stopCamera: 'Stop camera',
+    uploadVideo: 'Upload a practice video',
+    mirrorHint: 'Your camera stays on this device. Nothing is recorded or sent.',
+    games: 'Games',
+    popCount: 'Pop-and-Count',
+    popHint: 'Pop the right number of bubbles.',
+    check: 'Check',
+    newRound: 'New round',
+    signMatch: 'Sign Match',
+    matchHint: 'Which handshape matches the sign?',
+    addition: 'Visual Addition Play',
+    additionHint: 'Count the apples, then pick the matching number sign.',
+    quiz: 'Recall quiz',
+    quizHint: 'Listen, then choose the sign.',
+    dashboard: 'Caregiver dashboard',
+    gateHint: 'Press and hold the button to open the caregiver dashboard.',
+    holdOpen: 'Hold to open',
+    profiles: 'Learner profiles (this session only)',
+    addProfile: 'Add profile',
+    progress: 'Progress',
+    plans: 'Plans',
+    signIndex: 'ASL & Braille sign index',
+    flashcards: 'Flashcards',
+    completed: 'completed',
+    great: 'Great work!',
+    tryAgain: 'Try again — you can do it.',
+    traceDone: 'Tracing complete. Great work!',
+    dot: 'dot',
+    raised: 'raised',
+    empty: 'empty',
+    access: 'Access',
+    contrast: 'High contrast',
+    largeText: 'Large text',
+    sound: 'Sound',
+    vibration: 'Vibration',
+    brailleSounds: 'Braille sounds',
+    language: 'Español',
+    steps: (s: SignItem) => `Sign for ${s.label}. Say it: ${s.phonetic}. ${s.handshape} Hold the shape, relax your shoulders, and check your thumb and fingers once more.`,
+  },
+  es: {
+    tagline: 'Manitas pequeñas. Futuros brillantes.',
+    intro: 'Aprende señas ASL con sonido, tacto, trazo y un espejo de práctica — creado para estudiantes ciegos, con baja visión y sordociegos, y divertido para todos.',
+    privacy: 'Sin anuncios. Sin rastreo. Sin cuentas. La cámara nunca sale de este dispositivo.',
+    chooseTier: 'Elige un nivel',
+    signs: 'Señas',
+    letters: 'Letras',
+    numbers: 'Números',
+    colors: 'Colores',
+    hearSign: 'Escuchar la seña',
+    hearSteps: 'Escuchar los pasos',
+    braille: 'Braille',
+    hearFeel: 'Escuchar y sentir el Braille',
+    brailleHint: 'Toca una celda o desliza el dedo: los puntos elevados cantan, los espacios vacíos hacen tic.',
+    trace: 'Trazar',
+    traceHint: 'Dibuja sobre la forma. El sonido se mueve de izquierda a derecha y sube al moverte hacia arriba.',
+    clear: 'Borrar',
+    mirror: 'Espejo de práctica',
+    startCamera: 'Iniciar cámara',
+    stopCamera: 'Detener cámara',
+    uploadVideo: 'Subir un video de práctica',
+    mirrorHint: 'Tu cámara se queda en este dispositivo. Nada se graba ni se envía.',
+    games: 'Juegos',
+    popCount: 'Explota y cuenta',
+    popHint: 'Explota el número correcto de burbujas.',
+    check: 'Comprobar',
+    newRound: 'Nueva ronda',
+    signMatch: 'Combina la seña',
+    matchHint: '¿Qué forma de mano coincide con la seña?',
+    addition: 'Suma visual',
+    additionHint: 'Cuenta las manzanas y elige la seña del número correcto.',
+    quiz: 'Quiz de memoria',
+    quizHint: 'Escucha y elige la seña.',
+    dashboard: 'Panel del cuidador',
+    gateHint: 'Mantén presionado el botón para abrir el panel del cuidador.',
+    holdOpen: 'Mantén para abrir',
+    profiles: 'Perfiles (solo esta sesión)',
+    addProfile: 'Agregar perfil',
+    progress: 'Progreso',
+    plans: 'Planes',
+    signIndex: 'Índice ASL y Braille',
+    flashcards: 'Tarjetas',
+    completed: 'completado',
+    great: '¡Buen trabajo!',
+    tryAgain: 'Inténtalo otra vez — tú puedes.',
+    traceDone: 'Trazo completo. ¡Buen trabajo!',
+    dot: 'punto',
+    raised: 'elevado',
+    empty: 'vacío',
+    access: 'Acceso',
+    contrast: 'Contraste alto',
+    largeText: 'Texto grande',
+    sound: 'Sonido',
+    vibration: 'Vibración',
+    brailleSounds: 'Sonidos Braille',
+    language: 'English',
+    steps: (s: SignItem) => `Seña de ${s.labelEs}. Se dice: ${s.phoneticEs}. ${s.handshapeEs} Mantén la forma, relaja los hombros y revisa tu pulgar y dedos una vez más.`,
+  },
+};
+
+type Strings = typeof STR.en;
+
+interface Settings {
+  contrast: boolean;
+  largeText: boolean;
+  sound: boolean;
+  vibration: boolean;
+  brailleSounds: boolean;
+}
+
+function useAudio() {
+  const ctxRef = useRef<AudioContext | null>(null);
+  const ensure = useCallback(() => {
+    if (typeof window === 'undefined') return null;
+    if (!ctxRef.current) {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      ctxRef.current = new AC();
     }
-    for (const saved of cloudVideos) {
-      byId.set(saved.id, {
-        ...saved,
-        localPreviewUrl: localPreviewMap[saved.id] || saved.localPreviewUrl,
-      });
-    }
-    return Array.from(byId.values());
-  }, [cloudVideos, localPreviewMap]);
-
-  const mergedWorkflows = useMemo<LearningWorkflow[]>(() => {
-    return workflows.map((wf) => ({
-      ...wf,
-      subAgentAssignments: wf.subAgentAssignments || subAssignmentsCache[wf.id],
-    }));
-  }, [workflows, subAssignmentsCache]);
-
-  // Listen to Firebase Auth state
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      setAuthReady(true);
-
-      if (!user) {
-        return;
-      }
-
-      try {
-        const userRef = doc(db, 'users', user.uid);
-        const snap = await getDoc(userRef);
-
-        if (!snap.exists()) {
-          const safeDisplay = (user.displayName || user.email || 'Parent').slice(0, 60);
-          await setDoc(userRef, {
-            uid: user.uid,
-            displayName: safeDisplay,
-            learnerName: 'Little Learner',
-            role: 'parent',
-            selectedPlan: 'free',
-            soundEnabled: true,
-            completedLessons: [],
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-
-          // Seed baseline 5 RAG files for the new user
-          const baselineRags = buildBaselineRagFiles(
-            'Little Learner',
-            [],
-            buildDefaultVideoCatalog()
-          );
-          const batch = writeBatch(db);
-          for (const rag of baselineRags) {
-            const ragRef = doc(db, 'users', user.uid, 'ragFiles', rag.id);
-            batch.set(ragRef, {
-              id: rag.id,
-              ownerId: user.uid,
-              agentName: rag.agentName.slice(0, 80),
-              agentRole: rag.agentRole,
-              markdownContent: rag.markdownContent.slice(0, 20000),
-              chunks: rag.chunks.slice(0, 30).map((c) => c.slice(0, 600)),
-              version: 1,
-              updatedAt: serverTimestamp(),
-            });
-          }
-          await batch.commit();
-        }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
-      }
-    });
-
-    return () => unsubscribe();
+    if (ctxRef.current.state === 'suspended') void ctxRef.current.resume();
+    return ctxRef.current;
   }, []);
-
-  // Firestore real-time listeners (strictly gated on authReady && firebaseUser)
-  useEffect(() => {
-    if (!authReady || !firebaseUser) return;
-    const uid = firebaseUser.uid;
-
-    const unsubProfile = onSnapshot(
-      doc(db, 'users', uid),
-      (snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data();
-        if (typeof data.learnerName === 'string') setLearnerName(data.learnerName);
-        if (
-          data.selectedPlan === 'free' ||
-          data.selectedPlan === 'family' ||
-          data.selectedPlan === 'classroom'
-        ) {
-          setSelectedPlan(data.selectedPlan);
-        }
-        if (typeof data.soundEnabled === 'boolean') setSoundEnabled(data.soundEnabled);
-        if (Array.isArray(data.completedLessons)) {
-          setCompletedLessons(
-            data.completedLessons.filter((x: unknown): x is string => typeof x === 'string')
-          );
-        }
-      },
-      (err) => handleFirestoreError(err, OperationType.GET, `users/${uid}`)
-    );
-
-    const wfQuery = query(
-      collection(db, 'users', uid, 'workflows'),
-      where('ownerId', '==', uid)
-    );
-    const unsubWorkflows = onSnapshot(
-      wfQuery,
-      (snapshot) => {
-        const rows: LearningWorkflow[] = snapshot.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: String(data.id || d.id),
-            title: String(data.title || 'Learning Workflow'),
-            summary: String(data.summary || ''),
-            focusArea: data.focusArea || 'alphabet',
-            assignedAgent: String(data.assignedAgent || 'Sunny · Supervisor Agent'),
-            nextLessons: Array.isArray(data.nextLessons) ? data.nextLessons.map(String) : [],
-            status: data.status === 'completed' ? 'completed' : 'active',
-          };
-        });
-        rows.sort((a, b) => b.id.localeCompare(a.id));
-        setWorkflows(rows);
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, `users/${uid}/workflows`)
-    );
-
-    const ragQuery = query(
-      collection(db, 'users', uid, 'ragFiles'),
-      where('ownerId', '==', uid)
-    );
-    const unsubRags = onSnapshot(
-      ragQuery,
-      (snapshot) => {
-        if (snapshot.empty) return;
-        const rows: AgentRagFile[] = snapshot.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: String(data.id || d.id),
-            agentName: String(data.agentName || d.id),
-            agentRole: data.agentRole || 'supervisor',
-            markdownContent: String(data.markdownContent || ''),
-            chunks: Array.isArray(data.chunks) ? data.chunks.map(String) : [],
-            version: typeof data.version === 'number' ? data.version : 1,
-          };
-        });
-        const order = [
-          'supervisor-rag',
-          'alphabet-agent-rag',
-          'numbers-agent-rag',
-          'colors-agent-rag',
-          'video-studio-agent-rag',
-        ];
-        rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-        setRagFiles(rows);
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, `users/${uid}/ragFiles`)
-    );
-
-    const vidQuery = query(
-      collection(db, 'users', uid, 'aslVideos'),
-      where('ownerId', '==', uid)
-    );
-    const unsubVideos = onSnapshot(
-      vidQuery,
-      (snapshot) => {
-        const rows: AslVideoEntry[] = snapshot.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: String(data.id || d.id),
-            lessonId: String(data.lessonId || d.id),
-            category: data.category || 'alphabet',
-            label: String(data.label || d.id),
-            videoUrl: String(data.videoUrl || ''),
-            signerName: String(data.signerName || ''),
-            signerType: data.signerType || 'kid',
-            verified: Boolean(data.verified),
-          };
-        });
-        setCloudVideos(rows);
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, `users/${uid}/aslVideos`)
-    );
-
-    return () => {
-      unsubProfile();
-      unsubWorkflows();
-      unsubRags();
-      unsubVideos();
-    };
-  }, [authReady, firebaseUser]);
-
-  const navigate = (nextRoute: AppRoute) => {
-    if (nextRoute === 'alphabet' || nextRoute === 'numbers' || nextRoute === 'colors') {
-      setLabTab(nextRoute);
-      setRoute('labs');
+  const tone = useCallback((freq: number, opts?: { pan?: number; dur?: number; type?: OscillatorType; gain?: number }) => {
+    const ctx = ensure();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = opts?.type ?? 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(opts?.gain ?? 0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (opts?.dur ?? 0.18));
+    if (opts?.pan !== undefined && ctx.createStereoPanner) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, opts.pan));
+      osc.connect(gain).connect(panner).connect(ctx.destination);
     } else {
-      setRoute(nextRoute);
+      osc.connect(gain).connect(ctx.destination);
     }
-    setMobileNavOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    osc.start();
+    osc.stop(ctx.currentTime + (opts?.dur ?? 0.18));
+  }, [ensure]);
+  return { tone, ensure };
+}
+
+function speak(text: string, lang: Lang, rate: number) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = lang === 'es' ? 'es-ES' : 'en-US';
+  utter.rate = rate;
+  window.speechSynthesis.speak(utter);
+}
+
+function buzz(pattern: number | number[], enabled: boolean) {
+  if (!enabled || typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
+  try { navigator.vibrate(pattern); } catch { /* ignore */ }
+}
+
+const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+const DOT_NOTES: Record<number, number> = { 1: 523.25, 2: 587.33, 3: 659.25, 4: 783.99, 5: 880.0, 6: 1046.5 };
+
+function BrailleCell({
+  dots, label, settings, tone, announce, t,
+}: {
+  dots: number[];
+  label: string;
+  settings: Settings;
+  tone: (f: number, o?: { pan?: number; dur?: number; type?: OscillatorType; gain?: number }) => void;
+  announce: (msg: string) => void;
+  t: Strings;
+}) {
+  const lastDot = useRef<number>(0);
+  const playDot = (dot: number) => {
+    if (dot === lastDot.current) return;
+    lastDot.current = dot;
+    const raised = dots.includes(dot);
+    if (settings.sound && settings.brailleSounds) {
+      if (raised) tone(DOT_NOTES[dot], { dur: 0.16, gain: 0.09 });
+      else tone(180, { dur: 0.05, type: 'square', gain: 0.03 });
+    }
+    buzz(raised ? 35 : 10, settings.vibration);
+    announce(`${label}: ${t.dot} ${dot} ${raised ? t.raised : t.empty}`);
   };
-
-  const handleSignIn = async () => {
-    setAuthMessage('');
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      setAuthMessage(
-        err instanceof Error ? err.message : 'Unable to complete Google Sign-In.'
-      );
-    }
+  const dotFromEvent = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const col = (e.clientX - rect.left) / rect.width < 0.5 ? 0 : 1;
+    const row = Math.min(2, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * 3)));
+    return col === 0 ? row + 1 : row + 4;
   };
-
-  const handleSignOut = async () => {
-    setAuthMessage('');
-    try {
-      await signOutUser();
-    } catch (err) {
-      setAuthMessage(err instanceof Error ? err.message : 'Unable to sign out.');
-    }
+  const playSequence = () => {
+    lastDot.current = 0;
+    [1, 2, 3, 4, 5, 6].forEach((dot, i) => {
+      window.setTimeout(() => playDot(dot), i * 170);
+    });
+    announce(`${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}`);
   };
+  return (
+    <button
+      type="button"
+      aria-label={`Braille ${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}`}
+      onClick={playSequence}
+      onPointerDown={(e) => { lastDot.current = 0; playDot(dotFromEvent(e)); }}
+      onPointerMove={(e) => { if (e.buttons > 0) playDot(dotFromEvent(e)); }}
+      className="touch-none rounded-2xl border-2 border-current bg-white/80 p-3 text-slate-900 shadow-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+      style={{ minWidth: 72, minHeight: 96 }}
+    >
+      <span className="grid grid-cols-2 gap-2" aria-hidden="true">
+        {[1, 4, 2, 5, 3, 6].map((dot) => (
+          <span
+            key={dot}
+            className={`mx-auto block h-5 w-5 rounded-full border-2 ${dots.includes(dot) ? 'border-slate-900 bg-slate-900' : 'border-slate-300 bg-white'}`}
+          />
+        ))}
+      </span>
+      <span className="mt-2 block text-center text-sm font-bold">{label}</span>
+      <span className="block text-center text-2xl" aria-hidden="true">{brailleChar(dots)}</span>
+    </button>
+  );
+}
 
-  const handleLearnerNameChange = (nextName: string) => {
-    const clean = nextName.slice(0, 35);
-    setLearnerName(clean);
-    if (!firebaseUser) return;
+function TracingBoard({
+  sign, tier, settings, tone, announce, onComplete, t,
+}: {
+  sign: SignItem;
+  tier: Tier;
+  settings: Settings;
+  tone: (f: number, o?: { pan?: number; dur?: number; type?: OscillatorType; gain?: number }) => void;
+  announce: (msg: string) => void;
+  onComplete: (id: string) => void;
+  t: Strings;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const maskRef = useRef<{ data: Uint8ClampedArray; size: number; cells: Set<string>; total: number } | null>(null);
+  const drawing = useRef(false);
+  const lastPos = useRef<{ x: number; y: number } | null>(null);
+  const [coverage, setCoverage] = useState(0);
+  const SIZE = 340;
 
-    if (learnerSaveTimerRef.current) {
-      window.clearTimeout(learnerSaveTimerRef.current);
-    }
-    learnerSaveTimerRef.current = window.setTimeout(async () => {
-      try {
-        await updateDoc(doc(db, 'users', firebaseUser.uid), {
-          learnerName: clean,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
+  const buildMask = useCallback(() => {
+    const off = document.createElement('canvas');
+    off.width = SIZE; off.height = SIZE;
+    const ctx = off.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#000';
+    ctx.font = `900 ${sign.glyph.length > 2 ? 120 : 230}px Outfit, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(sign.glyph, SIZE / 2, SIZE / 2 + 8);
+    const img = ctx.getImageData(0, 0, SIZE, SIZE);
+    const cells = new Set<string>();
+    const cell = Math.max(10, tier.tolerance);
+    for (let y = 0; y < SIZE; y += cell) {
+      for (let x = 0; x < SIZE; x += cell) {
+        const idx = (y * SIZE + x) * 4 + 3;
+        if (img.data[idx] > 40) cells.add(`${Math.floor(x / cell)}:${Math.floor(y / cell)}`);
       }
-    }, 500);
+    }
+    maskRef.current = { data: img.data, size: SIZE, cells: new Set<string>(), total: Math.max(1, cells.size) };
+    (maskRef.current as unknown as { targetCells: Set<string> }).targetCells = cells;
+  }, [sign.glyph, tier.tolerance]);
+
+  const drawGuide = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    ctx.fillStyle = settings.contrast ? '#111827' : '#fff7ed';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.font = `900 ${sign.glyph.length > 2 ? 120 : 230}px Outfit, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = settings.contrast ? 'rgba(250,204,21,0.28)' : 'rgba(59,130,246,0.20)';
+    ctx.fillText(sign.glyph, SIZE / 2, SIZE / 2 + 8);
+    ctx.strokeStyle = settings.contrast ? '#facc15' : '#2563eb';
+    ctx.lineWidth = 2;
+    ctx.strokeText(sign.glyph, SIZE / 2, SIZE / 2 + 8);
+  }, [settings.contrast, sign.glyph]);
+
+  useEffect(() => {
+    setCoverage(0);
+    buildMask();
+    drawGuide();
+  }, [buildMask, drawGuide]);
+
+  const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: ((e.clientX - rect.left) / rect.width) * SIZE, y: ((e.clientY - rect.top) / rect.height) * SIZE };
   };
 
-  const handleToggleSound = async () => {
-    const next = !soundEnabled;
-    setSoundEnabled(next);
-    if (!firebaseUser) return;
-    try {
-      await updateDoc(doc(db, 'users', firebaseUser.uid), {
-        soundEnabled: next,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
-    }
-  };
-
-  const handleSelectPlan = async (plan: 'free' | 'family' | 'classroom') => {
-    setSelectedPlan(plan);
-    if (!firebaseUser) return;
-    try {
-      await updateDoc(doc(db, 'users', firebaseUser.uid), {
-        selectedPlan: plan,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
-    }
-  };
-
-  const handleToggleLessonComplete = async (lessonId: string) => {
-    const next = completedLessons.includes(lessonId)
-      ? completedLessons.filter((id) => id !== lessonId)
-      : [...completedLessons, lessonId].slice(0, 60);
-
-    setCompletedLessons(next);
-    if (!firebaseUser) {
-      setRagFiles(buildBaselineRagFiles(learnerName, next, mergedVideos));
-      return;
-    }
-
-    try {
-      await updateDoc(doc(db, 'users', firebaseUser.uid), {
-        completedLessons: next,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
-    }
-  };
-
-  const handleResetProgress = async () => {
-    setCompletedLessons([]);
-    if (!firebaseUser) {
-      setRagFiles(buildBaselineRagFiles(learnerName, [], mergedVideos));
-      return;
-    }
-    try {
-      await updateDoc(doc(db, 'users', firebaseUser.uid), {
-        completedLessons: [],
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
-    }
-  };
-
-  const handleSaveVideo = async (entry: AslVideoEntry) => {
-    if (entry.localPreviewUrl) {
-      setLocalPreviewMap((prev) => ({ ...prev, [entry.id]: entry.localPreviewUrl! }));
-    }
-
-    if (!firebaseUser) {
-      setCloudVideos((prev) => {
-        const filtered = prev.filter((v) => v.id !== entry.id);
-        return [...filtered, entry];
-      });
-      return;
-    }
-
-    const safeId = sanitizeId(entry.id);
-    const path = `users/${firebaseUser.uid}/aslVideos/${safeId}`;
-    try {
-      await setDoc(doc(db, 'users', firebaseUser.uid, 'aslVideos', safeId), {
-        id: safeId,
-        ownerId: firebaseUser.uid,
-        lessonId: entry.lessonId.slice(0, 40),
-        category: entry.category,
-        label: entry.label.slice(0, 40),
-        videoUrl: entry.videoUrl.slice(0, 500),
-        signerName: entry.signerName.slice(0, 60),
-        signerType: entry.signerType,
-        verified: Boolean(entry.verified),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, path);
-    }
-  };
-
-  const handleSaveGeneratedState = async (
-    workflow: LearningWorkflow,
-    updatedRags: AgentRagFile[]
-  ) => {
-    if (workflow.subAgentAssignments) {
-      setSubAssignmentsCache((prev) => ({
-        ...prev,
-        [workflow.id]: workflow.subAgentAssignments,
-      }));
-    }
-
-    if (!firebaseUser) {
-      setWorkflows((prev) => [workflow, ...prev]);
-      setRagFiles(updatedRags);
-      return;
-    }
-
-    const uid = firebaseUser.uid;
-    const safeWfId = sanitizeId(workflow.id);
-    try {
-      const batch = writeBatch(db);
-      const wfRef = doc(db, 'users', uid, 'workflows', safeWfId);
-      batch.set(wfRef, {
-        id: safeWfId,
-        ownerId: uid,
-        title: workflow.title.slice(0, 120),
-        summary: workflow.summary.slice(0, 1500),
-        focusArea: workflow.focusArea,
-        assignedAgent: workflow.assignedAgent.slice(0, 80),
-        nextLessons: workflow.nextLessons.slice(0, 12).map((s) => s.slice(0, 60)),
-        status: 'active',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      for (const rag of updatedRags) {
-        const safeRagId = sanitizeId(rag.id);
-        const ragRef = doc(db, 'users', uid, 'ragFiles', safeRagId);
-        batch.set(ragRef, {
-          id: safeRagId,
-          ownerId: uid,
-          agentName: rag.agentName.slice(0, 80),
-          agentRole: rag.agentRole,
-          markdownContent: rag.markdownContent.slice(0, 20000),
-          chunks: rag.chunks.slice(0, 30).map((c) => c.slice(0, 600)),
-          version: Math.max(1, Math.floor(rag.version || 1)),
-          updatedAt: serverTimestamp(),
-        });
+  const handleMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!drawing.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    const mask = maskRef.current as unknown as { data: Uint8ClampedArray; cells: Set<string>; total: number; targetCells: Set<string> } | null;
+    if (!canvas || !ctx || !mask) return;
+    const p = pos(e);
+    const last = lastPos.current ?? p;
+    ctx.strokeStyle = settings.contrast ? '#facc15' : '#db2777';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastPos.current = p;
+    const xi = Math.max(0, Math.min(SIZE - 1, Math.floor(p.x)));
+    const yi = Math.max(0, Math.min(SIZE - 1, Math.floor(p.y)));
+    const onPath = mask.data[(yi * SIZE + xi) * 4 + 3] > 40;
+    if (settings.sound) {
+      if (onPath) {
+        const note = PENTATONIC[Math.min(PENTATONIC.length - 1, Math.floor((1 - p.y / SIZE) * PENTATONIC.length))];
+        tone(note, { pan: (p.x / SIZE) * 2 - 1, dur: 0.12, gain: 0.06 });
+      } else {
+        tone(120, { pan: (p.x / SIZE) * 2 - 1, dur: 0.08, type: 'sawtooth', gain: 0.025 });
       }
-
-      await batch.commit();
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `users/${uid}/workflows/${safeWfId}`);
+    }
+    if (onPath) {
+      const cell = Math.max(10, tier.tolerance);
+      const key = `${Math.floor(p.x / cell)}:${Math.floor(p.y / cell)}`;
+      if (mask.targetCells.has(key)) mask.cells.add(key);
+      const pct = Math.round((mask.cells.size / mask.total) * 100);
+      setCoverage(pct);
+      if (pct >= 62) {
+        if (settings.sound) [523.25, 659.25, 783.99].forEach((f, i) => window.setTimeout(() => tone(f, { dur: 0.25, gain: 0.08 }), i * 90));
+        buzz([40, 60, 40], settings.vibration);
+        announce(t.traceDone);
+        onComplete(sign.id);
+      }
     }
   };
-
-  const handleCompleteWorkflow = async (workflowId: string) => {
-    const existing = workflows.find((w) => w.id === workflowId);
-    if (existing?.status === 'completed') return;
-
-    if (!firebaseUser) {
-      setWorkflows((prev) =>
-        prev.map((w) => (w.id === workflowId ? { ...w, status: 'completed' } : w))
-      );
-      return;
-    }
-
-    const uid = firebaseUser.uid;
-    try {
-      await updateDoc(doc(db, 'users', uid, 'workflows', workflowId), {
-        status: 'completed',
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${uid}/workflows/${workflowId}`);
-    }
-  };
-
-  const navItems: { label: string; route: AppRoute; isActive: boolean }[] = [
-    { label: 'Home', route: 'home', isActive: route === 'home' },
-    { label: 'Learning Labs', route: 'labs', isActive: route === 'labs' },
-    { label: 'Video Studio', route: 'video-studio', isActive: route === 'video-studio' },
-    { label: 'AI Supervisor', route: 'supervisor', isActive: route === 'supervisor' },
-    { label: 'My Progress', route: 'progress', isActive: route === 'progress' },
-  ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFAF0] text-[#24334F]">
-      {/* Strict 3-Zone Header */}
-      <header className="sticky top-0 z-40 border-b-2 border-[#EFE5D1] bg-[#FFFAF0]/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-4">
-          {/* Zone 1: Brand */}
-          <button
-            type="button"
-            onClick={() => navigate('home')}
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <SunnyCharacter className="w-9 h-9 shrink-0" />
-            <span className="font-extrabold text-xl tracking-tight text-[#24334F]">
-              Luminous Hand
-            </span>
-          </button>
-
-          {/* Zone 2: Primary Navigation (max 5 concise links) */}
-          <nav className="hidden lg:flex items-center gap-1.5" aria-label="Primary Navigation">
-            {navItems.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => navigate(item.route)}
-                className={`rounded-xl px-3.5 py-2 text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  item.isActive
-                    ? 'bg-[#078F89] text-white'
-                    : 'text-[#24334F] hover:bg-[#FFF0D1]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          {/* Zone 3: Account CTA */}
-          <div className="flex items-center gap-2 shrink-0">
-            {firebaseUser ? (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="rounded-xl border-2 border-[#DCE5F2] bg-white px-4 py-2 text-sm font-bold text-[#24334F] hover:bg-[#F3F7FD] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Sign Out
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSignIn}
-                className="rounded-xl bg-[#FF9800] px-4 py-2 text-sm font-extrabold text-white hover:bg-[#E78900] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Sign In
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((o) => !o)}
-              aria-label="Toggle navigation menu"
-              className="lg:hidden rounded-xl border-2 border-[#DCE5F2] bg-white p-2 text-[#24334F] cursor-pointer"
-            >
-              {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Drawer */}
-        {mobileNavOpen && (
-          <nav
-            className="lg:hidden border-t border-[#EFE5D1] bg-white px-4 py-3 flex flex-col gap-1.5"
-            aria-label="Mobile Navigation"
-          >
-            {navItems.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => navigate(item.route)}
-                className={`rounded-xl px-4 py-2.5 text-left text-sm font-bold cursor-pointer ${
-                  item.isActive
-                    ? 'bg-[#078F89] text-white'
-                    : 'text-[#24334F] hover:bg-[#FFF5DF]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
-
-        {authMessage && (
-          <div className="bg-[#FFF2F2] border-t border-[#F5B5B5] px-4 py-2 text-center text-xs font-bold text-[#B3261E]">
-            {authMessage}
-          </div>
-        )}
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
-        {route === 'home' && (
-          <HomeAndDashboard
-            learnerName={learnerName}
-            onLearnerNameChange={handleLearnerNameChange}
-            soundEnabled={soundEnabled}
-            onToggleSound={handleToggleSound}
-            completedLessons={completedLessons}
-            videos={mergedVideos}
-            activeWorkflow={mergedWorkflows[0]}
-            isSignedIn={Boolean(firebaseUser)}
-            onSignIn={handleSignIn}
-            onNavigate={navigate}
-          />
-        )}
-
-        {route === 'labs' && (
-          <LearningLabs
-            initialTab={labTab}
-            onTabChange={setLabTab}
-            completedLessons={completedLessons}
-            onToggleComplete={handleToggleLessonComplete}
-            videos={mergedVideos}
-            soundEnabled={soundEnabled}
-            onNavigate={navigate}
-          />
-        )}
-
-        {route === 'video-studio' && (
-          <VideoStudioView videos={mergedVideos} onSaveVideo={handleSaveVideo} />
-        )}
-
-        {route === 'supervisor' && (
-          <SupervisorStudioView
-            learnerName={learnerName}
-            completedLessons={completedLessons}
-            videos={mergedVideos}
-            workflows={mergedWorkflows}
-            ragFiles={ragFiles}
-            onSaveGeneratedState={handleSaveGeneratedState}
-            onCompleteWorkflow={handleCompleteWorkflow}
-            onNavigate={navigate}
-          />
-        )}
-
-        {route === 'progress' && (
-          <ProgressView
-            learnerName={learnerName}
-            completedLessons={completedLessons}
-            videos={mergedVideos}
-            workflows={mergedWorkflows}
-            onToggleLesson={handleToggleLessonComplete}
-            onResetProgress={handleResetProgress}
-          />
-        )}
-
-        {route === 'pricing' && (
-          <PlansAndPricingView
-            selectedPlan={selectedPlan}
-            onSelectPlan={handleSelectPlan}
-          />
-        )}
-
-        {route === 'about' && <AboutUsView />}
-
-        {route === 'contact' && (
-          <ContactSupportView
-            userUid={firebaseUser?.uid || null}
-            defaultName={firebaseUser?.displayName || ''}
-            defaultEmail={firebaseUser?.email || ''}
-            onSignIn={handleSignIn}
-          />
-        )}
-
-        {route === 'terms' && <TermsAndConditionsView />}
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t-2 border-[#EFE5D1] bg-white mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-          <div className="text-center sm:text-left">
-            <p className="font-extrabold text-[#24334F]">Luminous Hand</p>
-            <p className="text-xs text-[#51617B]">
-              Early-childhood ASL &amp; tracing platform · Web, Google Play &amp; Apple App Store
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 font-bold text-[#078F89]">
-            <button
-              type="button"
-              onClick={() => navigate('pricing')}
-              className="hover:underline cursor-pointer"
-            >
-              Plans &amp; Pricing
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('about')}
-              className="hover:underline cursor-pointer"
-            >
-              About Us
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('contact')}
-              className="hover:underline cursor-pointer"
-            >
-              Customer Support
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('terms')}
-              className="hover:underline cursor-pointer"
-            >
-              Terms &amp; Conditions
-            </button>
-          </div>
-        </div>
-      </footer>
+    <div>
+      <canvas
+        ref={canvasRef}
+        width={SIZE}
+        height={SIZE}
+        role="img"
+        aria-label={`${t.trace}: ${sign.label}. ${t.traceHint}`}
+        className="w-full max-w-[340px] touch-none rounded-3xl border-4 border-current shadow"
+        onPointerDown={(e) => { drawing.current = true; lastPos.current = pos(e); handleMove(e); }}
+        onPointerMove={handleMove}
+        onPointerUp={() => { drawing.current = false; lastPos.current = null; }}
+        onPointerLeave={() => { drawing.current = false; lastPos.current = null; }}
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <span aria-live="polite" className="font-bold">{coverage}%</span>
+        <button type="button" className="rounded-full bg-slate-900 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { setCoverage(0); buildMask(); drawGuide(); }}>
+          <RotateCcw className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.clear}
+        </button>
+      </div>
     </div>
   );
 }
 
-export default function App() {
+declare global {
+  interface Window {
+    Hands?: new (config: { locateFile: (file: string) => string }) => {
+      setOptions: (o: Record<string, unknown>) => void;
+      onResults: (cb: (results: { multiHandLandmarks?: Array<Array<{ x: number; y: number }>> }) => void) => void;
+      send: (input: { image: HTMLVideoElement }) => Promise<void>;
+      close?: () => void;
+    };
+  }
+}
+
+const HAND_CONNECTIONS: Array<[number, number]> = [
+  [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17],
+];
+
+function PracticeMirror({ settings, announce, t }: { settings: Settings; announce: (m: string) => void; t: Strings }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number>(0);
+  const handsRef = useRef<InstanceType<NonNullable<Window['Hands']>> | null>(null);
+  const objectUrlRef = useRef<string>('');
+  const [cameraOn, setCameraOn] = useState(false);
+  const [status, setStatus] = useState('');
+
+  const stopAll = useCallback(() => {
+    cancelAnimationFrame(rafRef.current);
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    objectUrlRef.current = '';
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraOn(false);
+  }, []);
+
+  useEffect(() => () => stopAll(), [stopAll]);
+
+  const loadHands = useCallback(async () => {
+    if (handsRef.current) return handsRef.current;
+    if (!window.Hands) {
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';
+        script.crossOrigin = 'anonymous';
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('hands load failed'));
+        document.head.appendChild(script);
+      });
+    }
+    if (!window.Hands) throw new Error('Hands unavailable');
+    const hands = new window.Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}` });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    hands.onResults((results) => {
+      const canvas = canvasRef.current;
+      const video = videoRef.current;
+      if (!canvas || !video) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = settings.contrast ? '#facc15' : '#db2777';
+      ctx.fillStyle = settings.contrast ? '#ffffff' : '#2563eb';
+      (results.multiHandLandmarks ?? []).forEach((landmarks) => {
+        HAND_CONNECTIONS.forEach(([a, b]) => {
+          ctx.beginPath();
+          ctx.moveTo(landmarks[a].x * canvas.width, landmarks[a].y * canvas.height);
+          ctx.lineTo(landmarks[b].x * canvas.width, landmarks[b].y * canvas.height);
+          ctx.stroke();
+        });
+        landmarks.forEach((lm) => {
+          ctx.beginPath();
+          ctx.arc(lm.x * canvas.width, lm.y * canvas.height, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+    });
+    handsRef.current = hands;
+    return hands;
+  }, [settings.contrast]);
+
+  const runLoop = useCallback(async () => {
+    try {
+      const hands = await loadHands();
+      const tick = async () => {
+        const video = videoRef.current;
+        if (video && video.readyState >= 2 && !video.paused && !video.ended) {
+          try { await hands.send({ image: video }); } catch { /* keep preview running */ }
+        }
+        rafRef.current = requestAnimationFrame(() => { window.setTimeout(() => void tick(), 90); });
+      };
+      void tick();
+    } catch {
+      setStatus(t.mirrorHint);
+    }
+  }, [loadHands, t.mirrorHint]);
+
+  const startCamera = async () => {
+    try {
+      stopAll();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setCameraOn(true);
+      setStatus(t.mirrorHint);
+      announce(t.mirrorHint);
+      void runLoop();
+    } catch {
+      setStatus(t.mirrorHint);
+      announce(t.mirrorHint);
+    }
+  };
+
+  const onUpload = async (file: File | undefined) => {
+    if (!file) return;
+    stopAll();
+    const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+      videoRef.current.src = url;
+      videoRef.current.loop = true;
+      await videoRef.current.play().catch(() => undefined);
+    }
+    setCameraOn(true);
+    setStatus(t.mirrorHint);
+    void runLoop();
+  };
+
   return (
-    <ErrorBoundary>
-      <LuminousHandApp />
-    </ErrorBoundary>
+    <div>
+      <div className="relative overflow-hidden rounded-3xl border-4 border-current bg-slate-900">
+        <video ref={videoRef} playsInline muted className="aspect-[4/3] w-full -scale-x-100 object-cover" aria-label={t.mirror} />
+        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full -scale-x-100" aria-hidden="true" />
+      </div>
+      <p className="mt-2 text-sm font-semibold" aria-live="polite">{status || t.mirrorHint}</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        {!cameraOn ? (
+          <button type="button" onClick={() => void startCamera()} className="rounded-full bg-pink-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">
+            <Camera className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.startCamera}
+          </button>
+        ) : (
+          <button type="button" onClick={stopAll} className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.stopCamera}</button>
+        )}
+        <label className="cursor-pointer rounded-full bg-blue-600 px-5 py-3 font-bold text-white focus-within:ring-4 focus-within:ring-amber-400">
+          <Upload className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.uploadVideo}
+          <input type="file" accept="video/*" className="sr-only" onChange={(e) => void onUpload(e.target.files?.[0])} />
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function PopAndCount({ tier, lang, settings, tone, announce, t }: { tier: Tier; lang: Lang; settings: Settings; tone: (f: number, o?: { dur?: number; gain?: number }) => void; announce: (m: string) => void; t: Strings }) {
+  const max = tier.numbers;
+  const [target, setTarget] = useState(() => 1 + Math.floor(Math.random() * max));
+  const [popped, setPopped] = useState<Set<number>>(new Set());
+  const [message, setMessage] = useState('');
+  const bubbles = useMemo(() => Array.from({ length: target + 4 }, (_, i) => i), [target]);
+  const reset = () => { setTarget(1 + Math.floor(Math.random() * max)); setPopped(new Set()); setMessage(''); };
+  useEffect(() => { reset(); }, [tier.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const check = () => {
+    const ok = popped.size === target;
+    setMessage(ok ? t.great : t.tryAgain);
+    announce(ok ? t.great : t.tryAgain);
+    if (settings.sound) tone(ok ? 783.99 : 220, { dur: 0.2, gain: 0.08 });
+    buzz(ok ? [40, 60, 40] : 80, settings.vibration);
+    if (ok) speak(`${t.great} ${target}`, lang, tier.speechRate);
+  };
+  return (
+    <div>
+      <p className="font-bold">{t.popHint} <span className="text-2xl">{target}</span></p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        {bubbles.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={popped.has(n)}
+            aria-label={`Bubble ${n + 1}`}
+            onClick={() => {
+              setPopped((prev) => { const next = new Set(prev); if (next.has(n)) next.delete(n); else next.add(n); return next; });
+              if (settings.sound) tone(520 + n * 30, { dur: 0.08, gain: 0.06 });
+              buzz(20, settings.vibration);
+            }}
+            className={`rounded-full border-4 font-black shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${popped.has(n) ? 'border-slate-900 bg-slate-900 text-white opacity-70' : 'border-sky-600 bg-sky-200 text-sky-950'}`}
+            style={{ width: tier.targetPx, height: tier.targetPx }}
+          >
+            {popped.has(n) ? '✓' : '●'}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite" className="mt-2 font-bold">{popped.size} / {target} {message}</p>
+      <div className="mt-3 flex gap-3">
+        <button type="button" onClick={check} className="rounded-full bg-emerald-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.check}</button>
+        <button type="button" onClick={reset} className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.newRound}</button>
+      </div>
+    </div>
+  );
+}
+
+function ChoiceGame({
+  signs, lang, tier, mode, settings, tone, announce, t,
+}: {
+  signs: SignItem[];
+  lang: Lang;
+  tier: Tier;
+  mode: 'match' | 'quiz';
+  settings: Settings;
+  tone: (f: number, o?: { dur?: number; gain?: number }) => void;
+  announce: (m: string) => void;
+  t: Strings;
+}) {
+  const [round, setRound] = useState(0);
+  const [message, setMessage] = useState('');
+  const prompt = useMemo(() => signs[Math.floor(Math.random() * signs.length)], [signs, round]);
+  const options = useMemo(() => {
+    if (!prompt) return [];
+    const others = shuffle(signs.filter((s) => s.id !== prompt.id)).slice(0, 3);
+    return shuffle([prompt, ...others]);
+  }, [prompt, signs]);
+  if (!prompt) return null;
+  const label = (s: SignItem) => (lang === 'es' ? s.labelEs : s.label);
+  const shape = (s: SignItem) => (lang === 'es' ? s.handshapeEs : s.handshape);
+  const choose = (s: SignItem) => {
+    const ok = s.id === prompt.id;
+    setMessage(ok ? t.great : t.tryAgain);
+    announce(ok ? t.great : t.tryAgain);
+    if (settings.sound) tone(ok ? 783.99 : 220, { dur: 0.2, gain: 0.08 });
+    buzz(ok ? [40, 60, 40] : 80, settings.vibration);
+    if (ok) window.setTimeout(() => { setRound((r) => r + 1); setMessage(''); }, 900);
+  };
+  return (
+    <div>
+      <p className="font-bold">{mode === 'match' ? t.matchHint : t.quizHint}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <span className="rounded-3xl bg-amber-300 px-5 py-3 text-3xl font-black text-slate-950" style={prompt.colorHex ? { backgroundColor: prompt.colorHex, color: '#fff' } : undefined}>{label(prompt)}</span>
+        <button type="button" className="rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(mode === 'match' ? label(prompt) : t.steps(prompt), lang, tier.speechRate)}>
+          <Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearSign}
+        </button>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {options.map((s) => (
+          <button key={s.id} type="button" onClick={() => choose(s)} className="rounded-3xl border-4 border-current bg-white/85 p-4 text-left font-semibold text-slate-900 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" style={{ minHeight: tier.targetPx }}>
+            {mode === 'match' ? shape(s) : label(s)}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite" className="mt-2 font-bold">{message}</p>
+    </div>
+  );
+}
+
+function AdditionPlay({ lang, tier, settings, tone, announce, t }: { lang: Lang; tier: Tier; settings: Settings; tone: (f: number, o?: { dur?: number; gain?: number }) => void; announce: (m: string) => void; t: Strings }) {
+  const [round, setRound] = useState(0);
+  const [message, setMessage] = useState('');
+  const pair = useMemo(() => {
+    const a = 1 + Math.floor(Math.random() * 9);
+    const b = 1 + Math.floor(Math.random() * Math.min(9, 20 - a));
+    return { a, b, sum: a + b };
+  }, [round]);
+  const options = useMemo(() => shuffle(Array.from(new Set([pair.sum, pair.sum + 1, Math.max(1, pair.sum - 1), pair.sum + 2])).slice(0, 4)), [pair]);
+  const apples = (n: number) => (
+    <span className="flex max-w-[180px] flex-wrap gap-1" aria-label={`${n}`}>
+      {Array.from({ length: n }, (_, i) => <span key={i} className="inline-block h-5 w-5 rounded-full bg-red-500 ring-2 ring-red-700" aria-hidden="true" />)}
+    </span>
+  );
+  const choose = (n: number) => {
+    const ok = n === pair.sum;
+    setMessage(ok ? t.great : t.tryAgain);
+    announce(ok ? t.great : t.tryAgain);
+    if (settings.sound) tone(ok ? 783.99 : 220, { dur: 0.2, gain: 0.08 });
+    buzz(ok ? [40, 60, 40] : 80, settings.vibration);
+    if (ok) { speak(`${pair.a} + ${pair.b} = ${pair.sum}`, lang, tier.speechRate); window.setTimeout(() => { setRound((r) => r + 1); setMessage(''); }, 1000); }
+  };
+  return (
+    <div>
+      <p className="font-bold">{t.additionHint}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-3xl font-black">
+        {apples(pair.a)}<span>+</span>{apples(pair.b)}<span>= ?</span>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        {options.map((n) => (
+          <button key={n} type="button" onClick={() => choose(n)} className="rounded-3xl bg-violet-600 px-6 py-4 text-2xl font-black text-white shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" style={{ minWidth: tier.targetPx, minHeight: tier.targetPx }}>{n}</button>
+        ))}
+      </div>
+      <p aria-live="polite" className="mt-2 font-bold">{message}</p>
+    </div>
+  );
+}
+
+function HoldGate({ onOpen, label }: { onOpen: () => void; label: string }) {
+  const timer = useRef<number>(0);
+  const start = () => { timer.current = window.setTimeout(onOpen, 1500); };
+  const stop = () => window.clearTimeout(timer.current);
+  return (
+    <button
+      type="button"
+      onPointerDown={start}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') start(); }}
+      onKeyUp={stop}
+      className="rounded-full bg-slate-900 px-6 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+    >
+      <ShieldCheck className="mr-2 inline h-5 w-5" aria-hidden="true" />{label}
+    </button>
+  );
+}
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>('en');
+  const t = STR[lang];
+  const [tierId, setTierId] = useState<TierId>('creators');
+  const tier = TIERS.find((x) => x.id === tierId) ?? TIERS[2];
+  const [category, setCategory] = useState<Category>('letters');
+  const [selectedId, setSelectedId] = useState('letter-A');
+  const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const [announcement, setAnnouncement] = useState('');
+  const [settings, setSettings] = useState<Settings>({ contrast: false, largeText: false, sound: true, vibration: true, brailleSounds: true });
+  const [gateOpen, setGateOpen] = useState(false);
+  const [profiles, setProfiles] = useState<string[]>(['Learner 1']);
+  const [activeProfile, setActiveProfile] = useState('Learner 1');
+  const [newProfile, setNewProfile] = useState('');
+  const { tone } = useAudio();
+
+  const announce = useCallback((msg: string) => setAnnouncement(msg), []);
+  const tierSigns = useMemo(() => SIGNS.filter((s) => {
+    if (s.category === 'letters') return SIGNS.filter((x) => x.category === 'letters').indexOf(s) < tier.letters;
+    if (s.category === 'numbers') return Number(s.label) <= tier.numbers;
+    return SIGNS.filter((x) => x.category === 'colors').indexOf(s) < tier.colors;
+  }), [tier]);
+  const visibleSigns = useMemo(() => tierSigns.filter((s) => s.category === category), [tierSigns, category]);
+  const selected = tierSigns.find((s) => s.id === selectedId) ?? visibleSigns[0] ?? tierSigns[0];
+  const label = (s: SignItem) => (lang === 'es' ? s.labelEs : s.label);
+  const shape = (s: SignItem) => (lang === 'es' ? s.handshapeEs : s.handshape);
+  const markComplete = useCallback((id: string) => setCompleted((prev) => new Set(prev).add(id)), []);
+  const progress = tierSigns.length ? Math.round((tierSigns.filter((s) => completed.has(s.id)).length / tierSigns.length) * 100) : 0;
+
+  useEffect(() => {
+    if (selected && !tierSigns.some((s) => s.id === selected.id)) setSelectedId(tierSigns[0]?.id ?? 'letter-A');
+  }, [selected, tierSigns]);
+
+  const rootClass = settings.contrast
+    ? 'min-h-screen bg-black text-yellow-200'
+    : 'min-h-screen bg-gradient-to-b from-sky-200 via-amber-50 to-pink-100 text-slate-950';
+  const cardClass = settings.contrast
+    ? 'rounded-[2rem] border-4 border-yellow-300 bg-black p-5 shadow'
+    : 'rounded-[2rem] border-4 border-white bg-white/85 p-5 shadow-xl backdrop-blur';
+  const textScale = settings.largeText ? 'text-lg' : 'text-base';
+
+  const toggleSetting = (key: keyof Settings) => setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  return (
+    <div className={`${rootClass} ${textScale}`}>
+      <a href="#signs" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to signs</a>
+      <div aria-live="polite" className="sr-only">{announcement}</div>
+
+      <header className="no-print mx-auto max-w-6xl px-4 pb-6 pt-8">
+        <div className={`overflow-hidden rounded-[2.5rem] p-6 shadow-2xl ${settings.contrast ? 'border-4 border-yellow-300 bg-black' : 'bg-gradient-to-r from-sky-500 via-violet-500 to-pink-500 text-white'}`}>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="flex items-center gap-2 font-black uppercase tracking-wide"><Hand aria-hidden="true" /> Luminous Hand</p>
+              <h1 className="mt-2 text-4xl font-black leading-tight sm:text-5xl">{t.tagline}</h1>
+              <p className="mt-3 max-w-2xl font-semibold">{t.intro}</p>
+              <p className="mt-2 flex items-center gap-2 font-bold"><ShieldCheck aria-hidden="true" />{t.privacy}</p>
+            </div>
+            <button type="button" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} className="rounded-full bg-white px-5 py-3 font-black text-slate-950 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
+              <Languages className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.language}
+            </button>
+          </div>
+        </div>
+
+        <section aria-label={t.access} className={`${cardClass} mt-5`}>
+          <h2 className="flex items-center gap-2 text-xl font-black"><Eye aria-hidden="true" />{t.access}</h2>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {([
+              ['contrast', t.contrast],
+              ['largeText', t.largeText],
+              ['sound', t.sound],
+              ['vibration', t.vibration],
+              ['brailleSounds', t.brailleSounds],
+            ] as Array<[keyof Settings, string]>).map(([key, text]) => (
+              <button key={key} type="button" aria-pressed={settings[key]} onClick={() => toggleSetting(key)} className={`rounded-full border-4 px-4 py-2 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings[key] ? 'border-emerald-600 bg-emerald-500 text-white' : 'border-slate-400 bg-white text-slate-900'}`}>
+                {settings[key] ? <Check className="mr-1 inline h-4 w-4" aria-hidden="true" /> : null}{text}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section aria-label={t.chooseTier} className={`${cardClass} mt-5`}>
+          <h2 className="flex items-center gap-2 text-xl font-black"><Sparkles aria-hidden="true" />{t.chooseTier}</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {TIERS.map((x) => (
+              <button key={x.id} type="button" aria-pressed={tierId === x.id} onClick={() => setTierId(x.id)} className={`rounded-3xl border-4 p-4 text-left font-bold shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${tierId === x.id ? 'border-pink-600 bg-pink-500 text-white' : 'border-slate-300 bg-white text-slate-950'}`}>
+                <span className="block text-2xl font-black">{lang === 'es' ? x.nameEs : x.name}</span>
+                <span>{x.ages} · A–{String.fromCharCode(64 + x.letters)} · 1–{x.numbers} · {x.colors} {t.colors}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 font-bold">{t.progress}: {progress}% · {activeProfile}</p>
+          <div className="mt-2 h-4 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full bg-gradient-to-r from-emerald-400 to-sky-500" style={{ width: `${progress}%` }} />
+          </div>
+        </section>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 pb-16">
+        <section id="signs" className={`${cardClass} no-print`} aria-label={t.signs}>
+          <h2 className="flex items-center gap-2 text-2xl font-black"><BookOpen aria-hidden="true" />{t.signs}</h2>
+          <div className="mt-4 flex flex-wrap gap-3" role="tablist" aria-label={t.signs}>
+            {(['letters', 'numbers', 'colors'] as Category[]).map((cat) => (
+              <button key={cat} type="button" role="tab" aria-selected={category === cat} onClick={() => setCategory(cat)} className={`rounded-full px-5 py-3 font-black focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${category === cat ? 'bg-violet-600 text-white' : 'bg-white text-slate-950 ring-2 ring-slate-300'}`}>
+                {cat === 'letters' ? t.letters : cat === 'numbers' ? t.numbers : t.colors}
+              </button>
+            ))}
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {visibleSigns.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={selected?.id === s.id}
+                onClick={() => { setSelectedId(s.id); announce(label(s)); if (settings.sound) tone(440, { dur: 0.08, gain: 0.05 }); }}
+                className={`rounded-3xl border-4 p-3 font-black shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${selected?.id === s.id ? 'border-amber-500 ring-4 ring-amber-300' : 'border-white'}`}
+                style={{ minHeight: tier.targetPx + 28, background: s.colorHex ?? (settings.contrast ? '#000' : 'linear-gradient(135deg,#fef3c7,#dbeafe)'), color: s.colorHex || settings.contrast ? '#fff' : '#0f172a' }}
+              >
+                <span className="block text-3xl">{label(s)}</span>
+                <span className="block text-2xl" aria-hidden="true">{brailleText(s)}</span>
+                {completed.has(s.id) ? <span className="mt-1 block text-sm"><Check className="inline h-4 w-4" aria-hidden="true" /> {t.completed}</span> : null}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {selected ? (
+          <section className={`${cardClass} no-print mt-6`} aria-label={label(selected)}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="text-4xl font-black" style={selected.colorHex ? { color: selected.colorHex } : undefined}>{label(selected)}</h2>
+                <p className="mt-1 text-xl font-bold">{lang === 'es' ? selected.phoneticEs : selected.phonetic}</p>
+                <p className="mt-2 max-w-2xl font-semibold">{shape(selected)}</p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button type="button" className="rounded-full bg-blue-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(label(selected), lang, tier.speechRate)}>
+                  <Volume2 className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.hearSign}
+                </button>
+                <button type="button" className="rounded-full bg-pink-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(t.steps(selected), lang, tier.speechRate)}>
+                  <Play className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.hearSteps}
+                </button>
+                <button type="button" className="rounded-full bg-emerald-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { markComplete(selected.id); announce(t.great); }}>
+                  <Check className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.completed}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 grid gap-6 lg:grid-cols-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-xl font-black"><Type aria-hidden="true" />{t.braille}</h3>
+                <p className="mt-1 font-semibold">{t.brailleHint}</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {brailleCellsFor(selected).map((cell, i) => (
+                    <BrailleCell key={`${selected.id}-${i}`} dots={cell.dots} label={cell.label} settings={settings} tone={tone} announce={announce} t={t} />
+                  ))}
+                </div>
+                <p className="mt-2 text-3xl" aria-label={`${t.braille}: ${label(selected)}`}>{brailleText(selected)}</p>
+              </div>
+              <div>
+                <h3 className="text-xl font-black">{t.trace}</h3>
+                <p className="mt-1 font-semibold">{t.traceHint}</p>
+                <div className="mt-3">
+                  <TracingBoard sign={selected} tier={tier} settings={settings} tone={tone} announce={announce} onComplete={markComplete} t={t} />
+                </div>
+              </div>
+              <div>
+                <h3 className="flex items-center gap-2 text-xl font-black"><Camera aria-hidden="true" />{t.mirror}</h3>
+                <div className="mt-3">
+                  <PracticeMirror settings={settings} announce={announce} t={t} />
+                </div>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        <section className={`${cardClass} no-print mt-6`} aria-label={t.games}>
+          <h2 className="flex items-center gap-2 text-2xl font-black"><Gamepad2 aria-hidden="true" />{t.games}</h2>
+          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="text-xl font-black">{t.popCount}</h3>
+              <div className="mt-3"><PopAndCount tier={tier} lang={lang} settings={settings} tone={tone} announce={announce} t={t} /></div>
+            </div>
+            <div>
+              <h3 className="text-xl font-black">{t.signMatch}</h3>
+              <div className="mt-3"><ChoiceGame signs={tierSigns} lang={lang} tier={tier} mode="match" settings={settings} tone={tone} announce={announce} t={t} /></div>
+            </div>
+            <div>
+              <h3 className="text-xl font-black">{t.quiz}</h3>
+              <div className="mt-3"><ChoiceGame signs={tierSigns} lang={lang} tier={tier} mode="quiz" settings={settings} tone={tone} announce={announce} t={t} /></div>
+            </div>
+            {tier.id === 'creators' ? (
+              <div>
+                <h3 className="text-xl font-black">{t.addition}</h3>
+                <div className="mt-3"><AdditionPlay lang={lang} tier={tier} settings={settings} tone={tone} announce={announce} t={t} /></div>
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        <section className={`${cardClass} mt-6`} aria-label={t.dashboard}>
+          <h2 className="text-2xl font-black">{t.dashboard}</h2>
+          {!gateOpen ? (
+            <div className="no-print mt-4">
+              <p className="font-semibold">{t.gateHint}</p>
+              <div className="mt-3"><HoldGate onOpen={() => setGateOpen(true)} label={t.holdOpen} /></div>
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-6 lg:grid-cols-2">
+              <div className="no-print">
+                <h3 className="text-xl font-black">{t.profiles}</h3>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {profiles.map((p) => (
+                    <button key={p} type="button" aria-pressed={activeProfile === p} onClick={() => setActiveProfile(p)} className={`rounded-full px-4 py-2 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${activeProfile === p ? 'bg-emerald-600 text-white' : 'bg-white text-slate-950 ring-2 ring-slate-300'}`}>{p}</button>
+                  ))}
+                </div>
+                <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const name = newProfile.trim(); if (!name) return; setProfiles((prev) => [...prev, name]); setActiveProfile(name); setNewProfile(''); }}>
+                  <label className="sr-only" htmlFor="profile-name">{t.addProfile}</label>
+                  <input id="profile-name" value={newProfile} onChange={(e) => setNewProfile(e.target.value)} className="min-w-0 flex-1 rounded-full border-2 border-slate-300 bg-white px-4 py-2 font-semibold text-slate-950 focus:outline-none focus:ring-4 focus:ring-amber-300" />
+                  <button type="submit" className="rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.addProfile}</button>
+                </form>
+                <h3 className="mt-6 text-xl font-black">{t.plans}</h3>
+                <ul className="mt-2 space-y-2 font-semibold">
+                  <li>Free Explorer — $0</li>
+                  <li>Family Pass — $7.99/mo or $29.99/yr</li>
+                  <li>Classroom &amp; Therapy — $49/yr</li>
+                </ul>
+                <p className="mt-2 font-semibold">www.luminoushand.com · belinda.nanez@luminoushand.com</p>
+              </div>
+              <div>
+                <h3 className="text-xl font-black">{t.signIndex}</h3>
+                <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-3xl bg-slate-950 p-4 font-mono text-sm text-amber-100" tabIndex={0}>
+                  {SIGNS.map((s) => `${label(s)} ${brailleText(s)} — ${shape(s)}`).join('\n')}
+                </pre>
+              </div>
+              <div className="lg:col-span-2">
+                <h3 className="text-xl font-black">{t.flashcards}</h3>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {tierSigns.map((s) => (
+                    <div key={s.id} className="rounded-3xl border-4 border-slate-900 bg-white p-4 text-center text-slate-950" style={s.colorHex ? { borderColor: s.colorHex } : undefined}>
+                      <div className="text-4xl font-black" style={s.colorHex ? { color: s.colorHex } : undefined}>{label(s)}</div>
+                      <div className="text-3xl" aria-hidden="true">{brailleText(s)}</div>
+                      <div className="mt-1 text-sm font-semibold">{shape(s)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <footer className="no-print mt-8 text-center font-bold">
+          Luminous Hand · www.luminoushand.com · belinda.nanez@luminoushand.com
+        </footer>
+      </main>
+    </div>
   );
 }
