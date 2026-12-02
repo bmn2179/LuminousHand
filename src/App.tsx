@@ -288,6 +288,21 @@ const STR = {
     testSweep: 'Test spatial sweep',
     testHaptic: 'Test haptic pulse',
     reducedMotion: 'Reduced motion',
+    assistiveTech: 'Assistive technology',
+    assistiveHint: 'Extra tools for screen readers, keyboards, switches, voice guidance, text steps, and bigger tap targets.',
+    screenReader: 'Screen reader announcements',
+    voiceGuidance: 'Voice guidance',
+    focusGuide: 'Focus guide',
+    bigTargets: 'Bigger tap targets',
+    textSteps: 'Text steps',
+    previousSign: 'Previous sign',
+    nextSign: 'Next sign',
+    skipAccess: 'Skip to access settings',
+    skipGames: 'Skip to games',
+    skipDashboard: 'Skip to caregiver dashboard',
+    assistiveReady: 'Assistive technology is ready.',
+    on: 'on',
+    off: 'off',
     printFlashcards: 'Print flashcards',
     stars: 'stars',
     speed: 'Speed',
@@ -359,6 +374,21 @@ const STR = {
     testSweep: 'Probar barrido espacial',
     testHaptic: 'Probar pulso háptico',
     reducedMotion: 'Movimiento reducido',
+    assistiveTech: 'Tecnología asistiva',
+    assistiveHint: 'Herramientas extra para lectores de pantalla, teclados, interruptores, guía por voz, pasos en texto y botones más grandes.',
+    screenReader: 'Anuncios para lector de pantalla',
+    voiceGuidance: 'Guía por voz',
+    focusGuide: 'Guía de foco',
+    bigTargets: 'Botones más grandes',
+    textSteps: 'Pasos en texto',
+    previousSign: 'Seña anterior',
+    nextSign: 'Seña siguiente',
+    skipAccess: 'Saltar a ajustes de acceso',
+    skipGames: 'Saltar a juegos',
+    skipDashboard: 'Saltar al panel del cuidador',
+    assistiveReady: 'La tecnología asistiva está lista.',
+    on: 'activado',
+    off: 'desactivado',
     printFlashcards: 'Imprimir tarjetas',
     stars: 'estrellas',
     speed: 'Velocidad',
@@ -377,6 +407,11 @@ interface Settings {
   vibration: boolean;
   brailleSounds: boolean;
   reducedMotion: boolean;
+  screenReader: boolean;
+  voiceGuidance: boolean;
+  focusGuide: boolean;
+  bigTargets: boolean;
+  textSteps: boolean;
 }
 
 function useAudio() {
@@ -985,7 +1020,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState('letter-A');
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [announcement, setAnnouncement] = useState('');
-  const [settings, setSettings] = useState<Settings>({ contrast: false, largeText: false, sound: true, vibration: true, brailleSounds: true, reducedMotion: false });
+  const [settings, setSettings] = useState<Settings>({ contrast: false, largeText: false, sound: true, vibration: true, brailleSounds: true, reducedMotion: false, screenReader: true, voiceGuidance: false, focusGuide: false, bigTargets: false, textSteps: true });
   const [gateOpen, setGateOpen] = useState(false);
   const [profiles, setProfiles] = useState<string[]>(['Learner 1']);
   const [activeProfile, setActiveProfile] = useState('Learner 1');
@@ -995,6 +1030,10 @@ export default function App() {
   const { tone } = useAudio();
 
   const announce = useCallback((msg: string) => setAnnouncement(msg), []);
+  const guide = useCallback((msg: string) => {
+    setAnnouncement(msg);
+    if (settings.sound && settings.voiceGuidance) speak(msg, lang, speechRate);
+  }, [lang, settings.sound, settings.voiceGuidance, speechRate]);
   const tierSigns = useMemo(() => SIGNS.filter((s) => {
     if (s.category === 'letters') return SIGNS.filter((x) => x.category === 'letters').indexOf(s) < tier.letters;
     if (s.category === 'numbers') return Number(s.label) <= tier.numbers;
@@ -1006,6 +1045,14 @@ export default function App() {
   const shape = (s: SignItem) => (lang === 'es' ? s.handshapeEs : s.handshape);
   const markComplete = useCallback((id: string) => setCompleted((prev) => new Set(prev).add(id)), []);
   const progress = tierSigns.length ? Math.round((tierSigns.filter((s) => completed.has(s.id)).length / tierSigns.length) * 100) : 0;
+  const selectRelative = useCallback((delta: number) => {
+    if (!visibleSigns.length) return;
+    const current = Math.max(0, visibleSigns.findIndex((s) => s.id === selected?.id));
+    const next = visibleSigns[(current + delta + visibleSigns.length) % visibleSigns.length];
+    setSelectedId(next.id);
+    guide(label(next));
+    if (settings.sound) tone(440, { dur: 0.08, gain: 0.05 });
+  }, [guide, label, selected?.id, settings.sound, tone, visibleSigns]);
 
   useEffect(() => {
     if (selected && !tierSigns.some((s) => s.id === selected.id)) setSelectedId(tierSigns[0]?.id ?? 'letter-A');
@@ -1022,9 +1069,14 @@ export default function App() {
   const toggleSetting = (key: keyof Settings) => setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
-    <div className={`${rootClass} ${textScale} ${settings.reducedMotion ? 'reduced-motion' : ''}`}>
-      <a href="#signs" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-amber-400 focus:px-4 focus:py-2 focus:font-bold focus:text-slate-950">Skip to signs</a>
-      <div aria-live="polite" className="sr-only">{announcement}</div>
+    <div className={`${rootClass} ${textScale} ${settings.reducedMotion ? 'reduced-motion' : ''} ${settings.focusGuide ? 'focus-guide' : ''} ${settings.bigTargets ? 'big-targets' : ''}`}>
+      <nav aria-label="Skip links" className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:left-4 focus-within:top-4 focus-within:z-50 focus-within:flex focus-within:flex-wrap focus-within:gap-2">
+        <a href="#access" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipAccess}</a>
+        <a href="#signs" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">Skip to signs</a>
+        <a href="#games" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipGames}</a>
+        <a href="#dashboard" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipDashboard}</a>
+      </nav>
+      <div aria-live={settings.screenReader ? 'polite' : 'off'} className="sr-only">{announcement}</div>
 
       <header className="no-print mx-auto max-w-6xl px-4 pb-6 pt-8">
         <div className={`overflow-hidden rounded-[2.5rem] p-6 shadow-2xl ${settings.contrast ? 'border-4 border-yellow-300 bg-black' : 'bg-gradient-to-r from-sky-500 via-violet-500 to-pink-500 text-white'}`}>
@@ -1041,7 +1093,7 @@ export default function App() {
           </div>
         </div>
 
-        <section aria-label={t.access} className={`${cardClass} mt-5`}>
+        <section id="access" aria-label={t.access} className={`${cardClass} mt-5`}>
           <h2 className="flex items-center gap-2 text-xl font-black"><Eye aria-hidden="true" />{t.access}</h2>
           <div className="mt-3 flex flex-wrap gap-3">
             {([
@@ -1052,11 +1104,27 @@ export default function App() {
               ['brailleSounds', t.brailleSounds],
               ['reducedMotion', t.reducedMotion],
             ] as Array<[keyof Settings, string]>).map(([key, text]) => (
-              <button key={key} type="button" aria-pressed={settings[key]} onClick={() => toggleSetting(key)} className={`rounded-full border-4 px-4 py-2 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings[key] ? 'border-emerald-600 bg-emerald-500 text-white' : 'border-slate-400 bg-white text-slate-900'}`}>
+              <button key={key} type="button" aria-pressed={settings[key]} onClick={() => { const next = !settings[key]; toggleSetting(key); guide(`${text}: ${next ? t.on : t.off}`); }} className={`rounded-full border-4 px-4 py-2 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings[key] ? 'border-emerald-600 bg-emerald-500 text-white' : 'border-slate-400 bg-white text-slate-900'}`}>
                 {settings[key] ? <Check className="mr-1 inline h-4 w-4" aria-hidden="true" /> : null}{text}
               </button>
             ))}
           </div>
+          <h3 className="mt-5 text-lg font-black">{t.assistiveTech}</h3>
+          <p className="mt-1 font-semibold">{t.assistiveHint}</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {([
+              ['screenReader', t.screenReader],
+              ['voiceGuidance', t.voiceGuidance],
+              ['focusGuide', t.focusGuide],
+              ['bigTargets', t.bigTargets],
+              ['textSteps', t.textSteps],
+            ] as Array<[keyof Settings, string]>).map(([key, text]) => (
+              <button key={key} type="button" aria-pressed={settings[key]} onClick={() => { const next = !settings[key]; toggleSetting(key); if (key === 'voiceGuidance' && next && settings.sound) speak(t.assistiveReady, lang, speechRate); guide(`${text}: ${next ? t.on : t.off}`); }} className={`rounded-full border-4 px-4 py-2 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings[key] ? 'border-emerald-600 bg-emerald-500 text-white' : 'border-slate-400 bg-white text-slate-900'}`}>
+                {settings[key] ? <Check className="mr-1 inline h-4 w-4" aria-hidden="true" /> : null}{text}
+              </button>
+            ))}
+          </div>
+          <p aria-hidden="true" className="mt-3 font-bold">{announcement || t.assistiveReady}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <button type="button" className="rounded-full bg-sky-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { if (settings.sound) PENTATONIC.forEach((f, i) => window.setTimeout(() => tone(f, { pan: -1 + (i / (PENTATONIC.length - 1)) * 2, dur: 0.16, gain: 0.07 }), i * 110)); announce(t.testSweep); }}>{t.testSweep}</button>
             <button type="button" className="rounded-full bg-violet-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { buzz([60, 80, 60, 80, 120], settings.vibration); announce(t.testHaptic); }}>{t.testHaptic}</button>
@@ -1067,7 +1135,7 @@ export default function App() {
           <h2 className="flex items-center gap-2 text-xl font-black"><Sparkles aria-hidden="true" />{t.chooseTier}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {TIERS.map((x) => (
-              <button key={x.id} type="button" aria-pressed={tierId === x.id} onClick={() => setTierId(x.id)} className={`rounded-3xl border-4 p-4 text-left font-bold shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${tierId === x.id ? 'border-pink-600 bg-pink-500 text-white' : 'border-slate-300 bg-white text-slate-950'}`}>
+              <button key={x.id} type="button" aria-pressed={tierId === x.id} onClick={() => { setTierId(x.id); guide(lang === 'es' ? x.nameEs : x.name); }} className={`rounded-3xl border-4 p-4 text-left font-bold shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${tierId === x.id ? 'border-pink-600 bg-pink-500 text-white' : 'border-slate-300 bg-white text-slate-950'}`}>
                 <span className="block text-2xl font-black">{lang === 'es' ? x.nameEs : x.name}</span>
                 <span>{x.ages} · A–{String.fromCharCode(64 + x.letters)} · 1–{x.numbers} · {x.colors} {t.colors}</span>
               </button>
@@ -1085,7 +1153,7 @@ export default function App() {
           <h2 className="flex items-center gap-2 text-2xl font-black"><BookOpen aria-hidden="true" />{t.signs}</h2>
           <div className="mt-4 flex flex-wrap gap-3" role="tablist" aria-label={t.signs}>
             {(['letters', 'numbers', 'colors'] as Category[]).map((cat) => (
-              <button key={cat} type="button" role="tab" aria-selected={category === cat} onClick={() => setCategory(cat)} className={`rounded-full px-5 py-3 font-black focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${category === cat ? 'bg-violet-600 text-white' : 'bg-white text-slate-950 ring-2 ring-slate-300'}`}>
+              <button key={cat} type="button" role="tab" aria-selected={category === cat} onClick={() => { setCategory(cat); guide(cat === 'letters' ? t.letters : cat === 'numbers' ? t.numbers : t.colors); }} className={`rounded-full px-5 py-3 font-black focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${category === cat ? 'bg-violet-600 text-white' : 'bg-white text-slate-950 ring-2 ring-slate-300'}`}>
                 {cat === 'letters' ? t.letters : cat === 'numbers' ? t.numbers : t.colors}
               </button>
             ))}
@@ -1096,7 +1164,7 @@ export default function App() {
                 key={s.id}
                 type="button"
                 aria-pressed={selected?.id === s.id}
-                onClick={() => { setSelectedId(s.id); announce(label(s)); if (settings.sound) tone(440, { dur: 0.08, gain: 0.05 }); }}
+                onClick={() => { setSelectedId(s.id); guide(label(s)); if (settings.sound) tone(440, { dur: 0.08, gain: 0.05 }); }}
                 className={`rounded-3xl border-4 p-3 font-black shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${selected?.id === s.id ? 'border-amber-500 ring-4 ring-amber-300' : 'border-white'}`}
                 style={{ minHeight: tier.targetPx + 28, background: s.colorHex ?? (settings.contrast ? '#000' : 'linear-gradient(135deg,#fef3c7,#dbeafe)'), color: s.colorHex || settings.contrast ? '#fff' : '#0f172a' }}
               >
@@ -1117,8 +1185,11 @@ export default function App() {
                 <p className="mt-2 max-w-2xl font-semibold">{shape(selected)}</p>
                 {selected.word ? <p className="mt-2 text-xl font-black">{selected.label} · {lang === 'es' ? selected.wordEs : selected.word}</p> : null}
                 {selected.sentence ? <p className="mt-2 max-w-2xl font-semibold">{lang === 'es' ? selected.sentenceEs : selected.sentence}</p> : null}
+                {settings.textSteps ? <p className="mt-3 max-w-2xl rounded-3xl border-2 border-current p-3 font-semibold">{t.steps(selected)}</p> : null}
               </div>
               <div className="flex flex-wrap gap-3">
+                <button type="button" className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => selectRelative(-1)}>{t.previousSign}</button>
+                <button type="button" className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => selectRelative(1)}>{t.nextSign}</button>
                 <button type="button" className="rounded-full bg-blue-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(label(selected), lang, speechRate)}>
                   <Volume2 className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.hearSign}
                 </button>
@@ -1162,7 +1233,7 @@ export default function App() {
           </section>
         ) : null}
 
-        <section className={`${cardClass} no-print mt-6`} aria-label={t.games}>
+        <section id="games" className={`${cardClass} no-print mt-6`} aria-label={t.games}>
           <h2 className="flex items-center gap-2 text-2xl font-black"><Gamepad2 aria-hidden="true" />{t.games}</h2>
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
             <div>
@@ -1190,7 +1261,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className={`${cardClass} mt-6`} aria-label={t.dashboard}>
+        <section id="dashboard" className={`${cardClass} mt-6`} aria-label={t.dashboard}>
           <h2 className="text-2xl font-black">{t.dashboard}</h2>
           {!gateOpen ? (
             <div className="no-print mt-4">
