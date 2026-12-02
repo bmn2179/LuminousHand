@@ -481,8 +481,8 @@ function BrailleCell({
     lastDot.current = dot;
     const raised = dots.includes(dot);
     if (settings.sound && settings.brailleSounds) {
-      if (raised) tone(DOT_NOTES[dot], { dur: 0.16, gain: 0.09 });
-      else tone(180, { dur: 0.05, type: 'square', gain: 0.03 });
+      if (raised) tone(DOT_NOTES[dot], { dur: 0.26, type: 'triangle', gain: 0.28 });
+      else tone(240, { dur: 0.1, type: 'square', gain: 0.14 });
     }
     buzz(raised ? 35 : 10, settings.vibration);
     announce(`${label}: ${t.dot} ${dot} ${raised ? t.raised : t.empty}`);
