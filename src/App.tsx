@@ -1310,7 +1310,9 @@ export default function App() {
         </section>
 
         <footer className="no-print mt-8 text-center font-bold">
-          Luminous Hand · www.luminoushand.com · belinda.nanez@luminoushand.com
+          Luminous Hand · www.luminoushand.com · belinda.nanez@luminoushand.com ·{' '}
+          <a className="underline" href="/privacy.html">Privacy Policy</a> ·{' '}
+          <a className="underline" href="/support.html">Support</a>
         </footer>
       </main>
     </div>
