@@ -237,8 +237,7 @@ const STR = {
     hearSteps: 'Hear the steps',
     braille: 'Braille',
     hearFeel: 'Hear & feel the Braille',
-    brailleHint: 'Tap a cell to run the scan mask over the Braille, or slide your finger across it: raised dots sing, empty spots tick.',
-    brailleScan: 'Run Braille scan',
+    brailleHint: 'Touch a cell, or slide your finger across it: raised dots sing, empty spots tick.',
     trace: 'Trace it',
     traceHint: 'Draw over the shape. Sound pans left–right and rises as you move up.',
     clear: 'Clear',
@@ -324,8 +323,7 @@ const STR = {
     hearSteps: 'Escuchar los pasos',
     braille: 'Braille',
     hearFeel: 'Escuchar y sentir el Braille',
-    brailleHint: 'Toca una celda para ejecutar la máscara de escaneo sobre el Braille, o desliza el dedo: los puntos elevados cantan, los espacios vacíos hacen tic.',
-    brailleScan: 'Ejecutar escaneo Braille',
+    brailleHint: 'Toca una celda o desliza el dedo: los puntos elevados cantan, los espacios vacíos hacen tic.',
     trace: 'Trazar',
     traceHint: 'Dibuja sobre la forma. El sonido se mueve de izquierda a derecha y sube al moverte hacia arriba.',
     clear: 'Borrar',
@@ -478,17 +476,9 @@ function BrailleCell({
   t: Strings;
 }) {
   const lastDot = useRef<number>(0);
-  const timers = useRef<number[]>([]);
-  const [activeDot, setActiveDot] = useState(0);
-  const clearTimers = () => {
-    timers.current.forEach((id) => window.clearTimeout(id));
-    timers.current = [];
-  };
-  useEffect(() => clearTimers, []);
   const playDot = (dot: number) => {
     if (dot === lastDot.current) return;
     lastDot.current = dot;
-    setActiveDot(dot);
     const raised = dots.includes(dot);
     if (settings.sound && settings.brailleSounds) {
       if (raised) tone(DOT_NOTES[dot], { dur: 0.16, gain: 0.09 });
@@ -503,45 +493,27 @@ function BrailleCell({
     const row = Math.min(2, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * 3)));
     return col === 0 ? row + 1 : row + 4;
   };
-  const playSequence = () => {
-    clearTimers();
-    lastDot.current = 0;
-    setActiveDot(0);
-    [1, 2, 3, 4, 5, 6].forEach((dot, i) => {
-      timers.current.push(window.setTimeout(() => playDot(dot), i * 190));
-    });
-    timers.current.push(window.setTimeout(() => { setActiveDot(0); lastDot.current = 0; }, 6 * 190 + 240));
-    announce(`${t.brailleScan}: ${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}`);
-  };
   return (
     <button
       type="button"
-      aria-label={`${t.brailleScan}: Braille ${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}`}
-      onClick={playSequence}
-      onPointerDown={(e) => { clearTimers(); lastDot.current = 0; playDot(dotFromEvent(e)); }}
+      aria-label={`Braille ${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}`}
+      onPointerDown={(e) => { lastDot.current = 0; playDot(dotFromEvent(e)); }}
       onPointerMove={(e) => { if (e.buttons > 0) playDot(dotFromEvent(e)); }}
-      onPointerUp={() => { timers.current.push(window.setTimeout(() => { setActiveDot(0); lastDot.current = 0; }, 240)); }}
-      className="relative touch-none overflow-hidden rounded-2xl border-2 border-current bg-white/80 p-3 text-slate-900 shadow-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+      onPointerUp={() => { lastDot.current = 0; }}
+      onPointerLeave={() => { lastDot.current = 0; }}
+      className="touch-none rounded-2xl border-2 border-current bg-white/80 p-3 text-slate-900 shadow-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
       style={{ minWidth: 72, minHeight: 96 }}
     >
-      {activeDot ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute z-0 rounded-full bg-amber-300/50 ring-4 ring-amber-400 transition-all duration-150"
-          style={{ width: '42%', height: '26%', left: activeDot <= 3 ? '6%' : '52%', top: `${8 + ((activeDot - 1) % 3) * 28}%` }}
-        />
-      ) : null}
-      <span className="relative z-10 grid grid-cols-2 gap-2" aria-hidden="true">
+      <span className="grid grid-cols-2 gap-2" aria-hidden="true">
         {[1, 4, 2, 5, 3, 6].map((dot) => (
           <span
             key={dot}
-            className={`mx-auto block h-5 w-5 rounded-full border-2 transition-all duration-150 ${activeDot === dot ? 'scale-125 ring-4 ring-amber-400' : ''} ${dots.includes(dot) ? (activeDot === dot ? 'border-amber-600 bg-amber-400' : 'border-slate-900 bg-slate-900') : (activeDot === dot ? 'border-amber-500 bg-amber-100' : 'border-slate-300 bg-white')}`}
+            className={`mx-auto block h-5 w-5 rounded-full border-2 ${dots.includes(dot) ? 'border-slate-900 bg-slate-900' : 'border-slate-300 bg-white'}`}
           />
         ))}
       </span>
-      <span className="relative z-10 mt-2 block text-center text-sm font-bold">{label}</span>
-      <span className="relative z-10 block text-center text-2xl" aria-hidden="true">{brailleChar(dots)}</span>
-      <span className="relative z-10 block text-center text-xs font-bold">{t.brailleScan}</span>
+      <span className="mt-2 block text-center text-sm font-bold">{label}</span>
+      <span className="block text-center text-2xl" aria-hidden="true">{brailleChar(dots)}</span>
     </button>
   );
 }
