@@ -226,6 +226,7 @@ function brailleText(sign: SignItem): string {
 const STR = {
   en: {
     tagline: 'Little hands. Bright futures.',
+    motto: 'Learn it. Say it. Sign it. Live it.',
     intro: 'Learn ASL signs with sound, touch, tracing, and a practice mirror — built for blind, low-vision, and DeafBlind learners, and fun for everyone.',
     privacy: 'No ads. No tracking. No accounts. Camera frames never leave this device.',
     chooseTier: 'Choose a tier',
@@ -312,6 +313,7 @@ const STR = {
   },
   es: {
     tagline: 'Manitas pequeñas. Futuros brillantes.',
+    motto: 'Apréndelo. Dilo. Haz la seña. Vívelo.',
     intro: 'Aprende señas ASL con sonido, tacto, trazo y un espejo de práctica — creado para estudiantes ciegos, con baja visión y sordociegos, y divertido para todos.',
     privacy: 'Sin anuncios. Sin rastreo. Sin cuentas. La cámara nunca sale de este dispositivo.',
     chooseTier: 'Elige un nivel',
@@ -1078,6 +1080,7 @@ export default function App() {
             <div>
               <p className="flex items-center gap-2 font-black uppercase tracking-wide"><Hand aria-hidden="true" /> Luminous Hand</p>
               <h1 className="mt-2 text-4xl font-black leading-tight sm:text-5xl">{t.tagline}</h1>
+              <p className="mt-3 text-xl font-black tracking-wide">{t.motto}</p>
               <p className="mt-3 max-w-2xl font-semibold">{t.intro}</p>
               <p className="mt-2 flex items-center gap-2 font-bold"><ShieldCheck aria-hidden="true" />{t.privacy}</p>
             </div>
