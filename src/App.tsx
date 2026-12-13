@@ -12,7 +12,10 @@ import {
   Gamepad2,
   Hand,
   Languages,
+  Palette,
+  PartyPopper,
   Play,
+  Puzzle,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -1056,10 +1059,10 @@ export default function App() {
 
   const rootClass = settings.contrast
     ? 'min-h-screen bg-black text-yellow-200'
-    : 'min-h-screen bg-gradient-to-b from-sky-200 via-amber-50 to-pink-100 text-slate-950';
+    : 'min-h-screen bg-gradient-to-b from-sky-300 via-sky-100 to-cyan-50 text-slate-950';
   const cardClass = settings.contrast
     ? 'rounded-[2rem] border-4 border-yellow-300 bg-black p-5 shadow'
-    : 'rounded-[2rem] border-4 border-white bg-white/85 p-5 shadow-xl backdrop-blur';
+    : 'rounded-[2rem] border-4 border-white bg-white/95 p-5 shadow-xl';
   const textScale = settings.largeText ? 'text-lg' : 'text-base';
 
   const toggleSetting = (key: keyof Settings) => setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -1075,20 +1078,50 @@ export default function App() {
       <div aria-live={settings.screenReader ? 'polite' : 'off'} className="sr-only">{announcement}</div>
 
       <header className="no-print mx-auto max-w-6xl px-4 pb-6 pt-8">
-        <div className={`overflow-hidden rounded-[2.5rem] p-6 shadow-2xl ${settings.contrast ? 'border-4 border-yellow-300 bg-black' : 'bg-gradient-to-r from-sky-500 via-violet-500 to-pink-500 text-white'}`}>
+        <div className={`overflow-hidden rounded-[2.5rem] p-6 shadow-2xl ${settings.contrast ? 'border-4 border-yellow-300 bg-black' : 'bg-gradient-to-br from-sky-400 via-sky-500 to-blue-600 text-white'}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="flex items-center gap-2 font-black uppercase tracking-wide"><Hand aria-hidden="true" /> Luminous Hand</p>
-              <h1 className="mt-2 text-4xl font-black leading-tight sm:text-5xl">{t.tagline}</h1>
-              <p className="mt-3 text-xl font-black tracking-wide">{t.motto}</p>
+              <div className="flex items-center gap-4">
+                <span aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-amber-400 to-emerald-400 shadow-lg ring-4 ring-white/70">
+                  <Hand className="h-11 w-11 text-white" aria-hidden="true" />
+                </span>
+                <div>
+                  <h1 className="text-4xl font-black leading-tight sm:text-5xl">Luminous Hand</h1>
+                  <p className="mt-1 text-lg font-black">{t.tagline}</p>
+                </div>
+              </div>
+              <p className="mt-4 text-2xl font-black tracking-wide" aria-label={t.motto}>
+                {t.motto.split(' ').map((word, i) => (
+                  <span key={i} aria-hidden="true" className={['text-white','text-amber-200','text-pink-200','text-emerald-200','text-sky-100','text-violet-200','text-amber-200','text-pink-200'][i % 8]}>{word} </span>
+                ))}
+              </p>
               <p className="mt-3 max-w-2xl font-semibold">{t.intro}</p>
               <p className="mt-2 flex items-center gap-2 font-bold"><ShieldCheck aria-hidden="true" />{t.privacy}</p>
             </div>
-            <button type="button" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} className="rounded-full bg-white px-5 py-3 font-black text-slate-950 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
-              <Languages className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.language}
-            </button>
+            <div className="flex items-center gap-1 rounded-full bg-white p-1.5 font-black text-slate-950 shadow" role="group" aria-label="English / Español">
+              <Languages className="ml-2 h-5 w-5" aria-hidden="true" />
+              <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')} className={`rounded-full px-4 py-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${lang === 'en' ? 'bg-sky-500 text-white' : ''}`}>English</button>
+              <span aria-hidden="true">|</span>
+              <button type="button" aria-pressed={lang === 'es'} onClick={() => setLang('es')} className={`rounded-full px-4 py-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${lang === 'es' ? 'bg-sky-500 text-white' : ''}`}>Español</button>
+            </div>
           </div>
         </div>
+
+        <nav aria-label={t.signs} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {([
+            { key: 'letters', label: `${t.letters} A–Z`, icon: <span aria-hidden="true" className="text-4xl font-black text-sky-600">A</span>, action: () => { setCategory('letters'); guide(t.letters); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'numbers', label: `${t.numbers} 1–20`, icon: <span aria-hidden="true" className="text-4xl font-black text-violet-600">5</span>, action: () => { setCategory('numbers'); guide(t.numbers); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'colors', label: t.colors, icon: <Palette aria-hidden="true" className="h-10 w-10 text-pink-500" />, action: () => { setCategory('colors'); guide(t.colors); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'mirror', label: t.mirror, icon: <Camera aria-hidden="true" className="h-10 w-10 text-sky-600" />, action: () => { guide(t.mirror); document.getElementById('mirror')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'pop', label: t.popCount, icon: <PartyPopper aria-hidden="true" className="h-10 w-10 text-rose-500" />, action: () => { guide(t.popCount); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'match', label: t.signMatch, icon: <Puzzle aria-hidden="true" className="h-10 w-10 text-emerald-600" />, action: () => { guide(t.signMatch); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+          ]).map((tile) => (
+            <button key={tile.key} type="button" aria-pressed={tile.key === category} onClick={tile.action} className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-[2rem] border-4 p-4 text-center font-black shadow-lg transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings.contrast ? 'border-yellow-300 bg-black text-yellow-200' : tile.key === category ? 'border-sky-400 bg-white text-slate-950 ring-4 ring-sky-300' : 'border-white bg-white text-slate-950'}`}>
+              {tile.icon}
+              <span>{tile.label}</span>
+            </button>
+          ))}
+        </nav>
 
         <section id="access" aria-label={t.access} className={`${cardClass} mt-5`}>
           <h2 className="flex items-center gap-2 text-xl font-black"><Eye aria-hidden="true" />{t.access}</h2>
@@ -1162,8 +1195,8 @@ export default function App() {
                 type="button"
                 aria-pressed={selected?.id === s.id}
                 onClick={() => { setSelectedId(s.id); guide(label(s)); if (settings.sound) tone(440, { dur: 0.08, gain: 0.05 }); }}
-                className={`rounded-3xl border-4 p-3 font-black shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${selected?.id === s.id ? 'border-amber-500 ring-4 ring-amber-300' : 'border-white'}`}
-                style={{ minHeight: tier.targetPx + 28, background: s.colorHex ?? (settings.contrast ? '#000' : 'linear-gradient(135deg,#fef3c7,#dbeafe)'), color: s.colorHex || settings.contrast ? '#fff' : '#0f172a' }}
+                className={`rounded-[1.75rem] border-4 p-3 font-black shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${selected?.id === s.id ? 'border-pink-500 ring-4 ring-pink-300' : 'border-sky-100'}`}
+                style={{ minHeight: tier.targetPx + 28, background: s.colorHex ?? (settings.contrast ? '#000' : '#ffffff'), color: s.colorHex || settings.contrast ? '#fff' : '#0f172a' }}
               >
                 <span className="block text-3xl">{label(s)}</span>
                 <span className="block text-2xl" aria-hidden="true">{brailleText(s)}</span>
@@ -1187,6 +1220,7 @@ export default function App() {
               <div className="flex flex-wrap gap-3">
                 <button type="button" className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => selectRelative(-1)}>{t.previousSign}</button>
                 <button type="button" className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => selectRelative(1)}>{t.nextSign}</button>
+                <button type="button" className="rounded-full bg-pink-500 px-8 py-3 text-lg font-black text-white shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => document.getElementById('trace')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' })}>{t.trace}</button>
                 <button type="button" className="rounded-full bg-blue-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(label(selected), lang, speechRate)}>
                   <Volume2 className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.hearSign}
                 </button>
@@ -1213,14 +1247,14 @@ export default function App() {
                 </div>
                 <p className="mt-2 text-3xl" aria-label={`${t.braille}: ${label(selected)}`}>{brailleText(selected)}</p>
               </div>
-              <div>
+              <div id="trace">
                 <h3 className="text-xl font-black">{t.trace}</h3>
                 <p className="mt-1 font-semibold">{t.traceHint}</p>
                 <div className="mt-3">
                   <TracingBoard sign={selected} tier={tier} settings={settings} tone={tone} announce={announce} onComplete={markComplete} t={t} />
                 </div>
               </div>
-              <div>
+              <div id="mirror">
                 <h3 className="flex items-center gap-2 text-xl font-black"><Camera aria-hidden="true" />{t.mirror}</h3>
                 <div className="mt-3">
                   <PracticeMirror settings={settings} announce={announce} t={t} />
