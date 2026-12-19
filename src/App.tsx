@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { speakWarm } from './utils/voice';
 import KidGuide from './components/KidGuide';
+import CartoonGenerator from './components/CartoonGenerator';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -1279,6 +1280,15 @@ export default function App() {
               window.setTimeout(() => document.getElementById('games')?.scrollIntoView({ behavior }), 1200);
             }
           }}
+        />
+
+        <CartoonGenerator
+          lang={lang}
+          sound={settings.sound}
+          vibration={settings.vibration}
+          contrast={settings.contrast}
+          speechRate={speechRate}
+          announce={announce}
         />
 
         <section id="access" aria-label={t.access} className={`${cardClass} mt-5`}>
