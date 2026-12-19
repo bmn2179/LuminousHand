@@ -24,6 +24,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { speakWarm } from './utils/voice';
+import Landing from './components/Landing';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -1101,6 +1102,10 @@ function HoldGate({ onOpen, label }: { onOpen: () => void; label: string }) {
 }
 
 export default function App() {
+  // Accessible landing page first; #app deep-links straight into the app.
+  const [entered, setEntered] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#app',
+  );
   const [lang, setLang] = useState<Lang>('en');
   const t = STR[lang];
   const [tierId, setTierId] = useState<TierId>('creators');
@@ -1156,6 +1161,22 @@ export default function App() {
   const textScale = settings.largeText ? 'text-lg' : 'text-base';
 
   const toggleSetting = (key: keyof Settings) => setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  if (!entered) {
+    return (
+      <Landing
+        onEnter={() => {
+          setEntered(true);
+          try {
+            window.history.replaceState(null, '', '#app');
+          } catch {
+            /* hash update is cosmetic */
+          }
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
+  }
 
   return (
     <div className={`${rootClass} ${textScale} ${settings.reducedMotion ? 'reduced-motion' : ''} ${settings.focusGuide ? 'focus-guide' : ''} ${settings.bigTargets ? 'big-targets' : ''}`}>

@@ -81,3 +81,9 @@ canvas {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Accessible landing page: thick high-contrast focus outline (WCAG AAA) */
+.landing-focus:focus-visible {
+  outline: 6px solid #ffffff;
+  outline-offset: 4px;
+}
