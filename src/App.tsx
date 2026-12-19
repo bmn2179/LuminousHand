@@ -24,8 +24,6 @@ import {
   Volume2,
 } from 'lucide-react';
 import { speakWarm } from './utils/voice';
-import Landing from './components/Landing';
-import CommunicationBoard from './components/CommunicationBoard';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -1103,13 +1101,6 @@ function HoldGate({ onOpen, label }: { onOpen: () => void; label: string }) {
 }
 
 export default function App() {
-  // Accessible landing page first; #app deep-links to lessons, #talk to the board.
-  const [view, setView] = useState<'landing' | 'talk' | 'app'>(() => {
-    if (typeof window === 'undefined') return 'landing';
-    if (window.location.hash === '#app') return 'app';
-    if (window.location.hash === '#talk') return 'talk';
-    return 'landing';
-  });
   const [lang, setLang] = useState<Lang>('en');
   const t = STR[lang];
   const [tierId, setTierId] = useState<TierId>('creators');
@@ -1165,23 +1156,6 @@ export default function App() {
   const textScale = settings.largeText ? 'text-lg' : 'text-base';
 
   const toggleSetting = (key: keyof Settings) => setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
-
-  if (view !== 'app') {
-    const go = (target: 'talk' | 'app') => {
-      setView(target);
-      try {
-        window.history.replaceState(null, '', target === 'talk' ? '#talk' : '#app');
-      } catch {
-        /* hash update is cosmetic */
-      }
-      window.scrollTo(0, 0);
-    };
-    return view === 'talk' ? (
-      <CommunicationBoard onOpenApp={() => go('app')} />
-    ) : (
-      <Landing onEnter={go} />
-    );
-  }
 
   return (
     <div className={`${rootClass} ${textScale} ${settings.reducedMotion ? 'reduced-motion' : ''} ${settings.focusGuide ? 'focus-guide' : ''} ${settings.bigTargets ? 'big-targets' : ''}`}>
