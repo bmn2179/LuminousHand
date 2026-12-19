@@ -1,3 +1,5 @@
+import { speakWarm } from './voice';
+
 let sharedAudioCtx: AudioContext | null = null;
 
 export function playChime(enabled: boolean, kind: 'success' | 'tap' | 'gentle' = 'tap') {
@@ -45,15 +47,6 @@ export function playChime(enabled: boolean, kind: 'success' | 'tap' | 'gentle' =
 }
 
 export function speakWord(enabled: boolean, text: string) {
-  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.85;
-    utterance.pitch = 1.05;
-    utterance.lang = 'en-US';
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Ignore speech synthesis errors
-  }
+  if (!enabled) return;
+  speakWarm(text, 'en', 0.9);
 }

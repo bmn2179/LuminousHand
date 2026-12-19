@@ -23,6 +23,7 @@ import {
   Upload,
   Volume2,
 } from 'lucide-react';
+import { speakWarm } from './utils/voice';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -497,13 +498,11 @@ function useAudio() {
   return { tone, pop, ensure };
 }
 
+// Every section/game speaks through this one warm voice (utils/voice):
+// distinct natural voice, consistent pitch/rate, queue cancelled so
+// lines never overlap.
 function speak(text: string, lang: Lang, rate: number) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = lang === 'es' ? 'es-ES' : 'en-US';
-  utter.rate = rate;
-  window.speechSynthesis.speak(utter);
+  speakWarm(text, lang, rate);
 }
 
 function say(text: string, lang: Lang, rate: number, settings: Settings) {
