@@ -26,6 +26,7 @@ import {
 import { speakWarm } from './utils/voice';
 import KidGuide from './components/KidGuide';
 import CartoonGenerator from './components/CartoonGenerator';
+import CartoonTeacher from './components/CartoonTeacher';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -1287,6 +1288,16 @@ export default function App() {
           sound={settings.sound}
           vibration={settings.vibration}
           contrast={settings.contrast}
+          speechRate={speechRate}
+          announce={announce}
+        />
+
+        <CartoonTeacher
+          lang={lang}
+          sound={settings.sound}
+          vibration={settings.vibration}
+          contrast={settings.contrast}
+          reducedMotion={settings.reducedMotion}
           speechRate={speechRate}
           announce={announce}
         />
