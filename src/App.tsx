@@ -253,6 +253,7 @@ const STR = {
     games: 'Games',
     popCount: 'Pop-and-Count',
     popHint: 'Pop the right number of bubbles.',
+    hearInstructions: 'Hear instructions',
     check: 'Check',
     newRound: 'New round',
     signMatch: 'Sign Match',
@@ -340,6 +341,7 @@ const STR = {
     games: 'Juegos',
     popCount: 'Explota y cuenta',
     popHint: 'Explota el número correcto de burbujas.',
+    hearInstructions: 'Escuchar instrucciones',
     check: 'Comprobar',
     newRound: 'Nueva ronda',
     signMatch: 'Combina la seña',
@@ -450,7 +452,39 @@ function useAudio() {
     osc.start();
     osc.stop(ctx.currentTime + (opts?.dur ?? 0.18));
   }, [ensure]);
-  return { tone, ensure };
+  const pop = useCallback(() => {
+    const ctx = ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Balloon-pop: short filtered noise burst + fast pitch-drop thump.
+    const dur = 0.12;
+    const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(250, now + dur);
+    filter.Q.value = 0.8;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.5, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    noise.connect(filter).connect(noiseGain).connect(ctx.destination);
+    noise.start(now);
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(650, now);
+    osc.frequency.exponentialRampToValueAtTime(120, now + 0.1);
+    oscGain.gain.setValueAtTime(0.35, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    osc.connect(oscGain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }, [ensure]);
+  return { tone, pop, ensure };
 }
 
 function speak(text: string, lang: Lang, rate: number) {
@@ -460,6 +494,10 @@ function speak(text: string, lang: Lang, rate: number) {
   utter.lang = lang === 'es' ? 'es-ES' : 'en-US';
   utter.rate = rate;
   window.speechSynthesis.speak(utter);
+}
+
+function say(text: string, lang: Lang, rate: number, settings: Settings) {
+  if (settings.sound && settings.voiceGuidance) speak(text, lang, rate);
 }
 
 function buzz(pattern: number | number[], enabled: boolean) {
@@ -838,13 +876,14 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
-function PopAndCount({ tier, lang, settings, tone, announce, t }: { tier: Tier; lang: Lang; settings: Settings; tone: (f: number, o?: { dur?: number; gain?: number }) => void; announce: (m: string) => void; t: Strings }) {
+function PopAndCount({ tier, lang, settings, tone, pop, announce, t }: { tier: Tier; lang: Lang; settings: Settings; tone: (f: number, o?: { dur?: number; gain?: number }) => void; pop: () => void; announce: (m: string) => void; t: Strings }) {
   const max = tier.numbers;
   const [target, setTarget] = useState(() => 1 + Math.floor(Math.random() * max));
   const [popped, setPopped] = useState<Set<number>>(new Set());
   const [message, setMessage] = useState('');
   const bubbles = useMemo(() => Array.from({ length: target + 4 }, (_, i) => i), [target]);
-  const reset = () => { setTarget(1 + Math.floor(Math.random() * max)); setPopped(new Set()); setMessage(''); };
+  const instructions = (n: number) => `${t.popCount}. ${t.popHint} ${n}.`;
+  const reset = (speakIt = false) => { const next = 1 + Math.floor(Math.random() * max); setTarget(next); setPopped(new Set()); setMessage(''); if (speakIt) say(instructions(next), lang, tier.speechRate, settings); };
   useEffect(() => { reset(); }, [tier.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const check = () => {
     const ok = popped.size === target;
@@ -852,11 +891,12 @@ function PopAndCount({ tier, lang, settings, tone, announce, t }: { tier: Tier; 
     announce(ok ? t.great : t.tryAgain);
     if (settings.sound) tone(ok ? 783.99 : 220, { dur: 0.2, gain: 0.08 });
     buzz(ok ? [40, 60, 40] : 80, settings.vibration);
-    if (ok) speak(`${t.great} ${target}`, lang, tier.speechRate);
+    say(ok ? `${t.great} ${target}` : `${t.tryAgain} ${popped.size} / ${target}`, lang, tier.speechRate, settings);
   };
   return (
     <div>
       <p className="font-bold">{t.popHint} <span className="text-2xl">{target}</span></p>
+      <button type="button" className="mt-2 rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(instructions(target), lang, tier.speechRate, settings)}><Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearInstructions}</button>
       <div className="mt-3 flex flex-wrap gap-3">
         {bubbles.map((n) => (
           <button
@@ -865,9 +905,13 @@ function PopAndCount({ tier, lang, settings, tone, announce, t }: { tier: Tier; 
             aria-pressed={popped.has(n)}
             aria-label={`Bubble ${n + 1}`}
             onClick={() => {
+              const adding = !popped.has(n);
+              const nextCount = popped.size + (adding ? 1 : -1);
               setPopped((prev) => { const next = new Set(prev); if (next.has(n)) next.delete(n); else next.add(n); return next; });
-              if (settings.sound) tone(520 + n * 30, { dur: 0.08, gain: 0.06 });
+              if (settings.sound) { if (adding) pop(); else tone(300, { dur: 0.08, gain: 0.06 }); }
               buzz(20, settings.vibration);
+              say(String(nextCount), lang, tier.speechRate, settings);
+              announce(`${nextCount} / ${target}`);
             }}
             className={`rounded-full border-4 font-black shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${popped.has(n) ? 'border-slate-900 bg-slate-900 text-white opacity-70' : 'border-sky-600 bg-sky-200 text-sky-950'}`}
             style={{ width: tier.targetPx, height: tier.targetPx }}
@@ -879,7 +923,7 @@ function PopAndCount({ tier, lang, settings, tone, announce, t }: { tier: Tier; 
       <p aria-live="polite" className="mt-2 font-bold">{popped.size} / {target} {message}</p>
       <div className="mt-3 flex gap-3">
         <button type="button" onClick={check} className="rounded-full bg-emerald-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.check}</button>
-        <button type="button" onClick={reset} className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.newRound}</button>
+        <button type="button" onClick={() => reset(true)} className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">{t.newRound}</button>
       </div>
     </div>
   );
@@ -908,21 +952,23 @@ function ChoiceGame({
   if (!prompt) return null;
   const label = (s: SignItem) => (lang === 'es' ? s.labelEs : s.label);
   const shape = (s: SignItem) => (lang === 'es' ? s.handshapeEs : s.handshape);
+  const instructions = () => mode === 'match' ? `${t.signMatch}. ${t.matchHint} ${label(prompt)}.` : `${t.quiz}. ${t.quizHint} ${t.steps(prompt)}`;
   const choose = (s: SignItem) => {
     const ok = s.id === prompt.id;
     setMessage(ok ? t.great : t.tryAgain);
     announce(ok ? t.great : t.tryAgain);
     if (settings.sound) tone(ok ? 783.99 : 220, { dur: 0.2, gain: 0.08 });
     buzz(ok ? [40, 60, 40] : 80, settings.vibration);
-    if (ok) window.setTimeout(() => { setRound((r) => r + 1); setMessage(''); }, 900);
+    say(ok ? `${t.great} ${label(prompt)}` : `${t.tryAgain} ${label(s)}`, lang, tier.speechRate, settings);
+    if (ok) window.setTimeout(() => { setRound((r) => r + 1); setMessage(''); }, 1400);
   };
   return (
     <div>
       <p className="font-bold">{mode === 'match' ? t.matchHint : t.quizHint}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <span className="rounded-3xl bg-amber-300 px-5 py-3 text-3xl font-black text-slate-950" style={prompt.colorHex ? { backgroundColor: prompt.colorHex, color: '#fff' } : undefined}>{label(prompt)}</span>
-        <button type="button" className="rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(mode === 'match' ? label(prompt) : t.steps(prompt), lang, tier.speechRate)}>
-          <Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearSign}
+        <button type="button" className="rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(instructions(), lang, tier.speechRate, settings)}>
+          <Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearInstructions}
         </button>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -957,11 +1003,13 @@ function AdditionPlay({ lang, tier, settings, tone, announce, t }: { lang: Lang;
     announce(ok ? t.great : t.tryAgain);
     if (settings.sound) tone(ok ? 783.99 : 220, { dur: 0.2, gain: 0.08 });
     buzz(ok ? [40, 60, 40] : 80, settings.vibration);
-    if (ok) { speak(`${pair.a} + ${pair.b} = ${pair.sum}`, lang, tier.speechRate); window.setTimeout(() => { setRound((r) => r + 1); setMessage(''); }, 1000); }
+    say(ok ? `${t.great} ${pair.a} + ${pair.b} = ${pair.sum}` : `${t.tryAgain} ${pair.a} + ${pair.b}`, lang, tier.speechRate, settings);
+    if (ok) window.setTimeout(() => { setRound((r) => r + 1); setMessage(''); }, 1400);
   };
   return (
     <div>
       <p className="font-bold">{t.additionHint}</p>
+      <button type="button" className="mt-2 rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(`${t.addition}. ${t.additionHint} ${pair.a} + ${pair.b}`, lang, tier.speechRate, settings)}><Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearInstructions}</button>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-3xl font-black">
         {apples(pair.a)}<span>+</span>{apples(pair.b)}<span>= ?</span>
       </div>
@@ -978,19 +1026,19 @@ function AdditionPlay({ lang, tier, settings, tone, announce, t }: { lang: Lang;
 function CountingBasket({ tier, lang, settings, tone, announce, t }: { tier: Tier; lang: Lang; settings: Settings; tone: (f: number, o?: { dur?: number; gain?: number; type?: OscillatorType }) => void; announce: (m: string) => void; t: Strings }) {
   const [target, setTarget] = useState(() => 1 + Math.floor(Math.random() * tier.numbers));
   const [count, setCount] = useState(0);
-  const reset = () => { setTarget(1 + Math.floor(Math.random() * tier.numbers)); setCount(0); };
+  const reset = () => { const next = 1 + Math.floor(Math.random() * tier.numbers); setTarget(next); setCount(0); say(`${t.countingBasket}. ${t.basketHint} ${next}.`, lang, tier.speechRate, settings); };
   const add = () => {
     const next = Math.min(target, count + 1);
     setCount(next);
     if (settings.sound) tone(392 + next * 40, { dur: 0.22, gain: 0.08, type: 'triangle' });
     buzz(25, settings.vibration);
-    speak(String(next), lang, tier.speechRate);
+    say(next === target ? `${next}. ${t.great}` : String(next), lang, tier.speechRate, settings);
     announce(`${next} / ${target}`);
-    if (next === target) announce(t.great);
   };
   return (
     <div>
       <p className="font-bold">{t.basketHint} <span className="text-2xl">{count} / {target}</span></p>
+      <button type="button" className="mt-2 rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(`${t.countingBasket}. ${t.basketHint} ${target}.`, lang, tier.speechRate, settings)}><Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearInstructions}</button>
       <div className="mt-3 flex min-h-16 flex-wrap items-center gap-2 rounded-3xl bg-amber-100 p-3" aria-live="polite">
         {Array.from({ length: count }, (_, i) => <span key={i} className="text-3xl" aria-hidden="true">★</span>)}
       </div>
@@ -1031,14 +1079,14 @@ export default function App() {
   const [selectedId, setSelectedId] = useState('letter-A');
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [announcement, setAnnouncement] = useState('');
-  const [settings, setSettings] = useState<Settings>({ contrast: false, largeText: false, sound: true, vibration: true, brailleSounds: true, reducedMotion: false, screenReader: true, voiceGuidance: false, focusGuide: false, bigTargets: false, textSteps: true });
+  const [settings, setSettings] = useState<Settings>({ contrast: false, largeText: false, sound: true, vibration: true, brailleSounds: true, reducedMotion: false, screenReader: true, voiceGuidance: true, focusGuide: false, bigTargets: false, textSteps: true });
   const [gateOpen, setGateOpen] = useState(false);
   const [profiles, setProfiles] = useState<string[]>(['Learner 1']);
   const [activeProfile, setActiveProfile] = useState('Learner 1');
   const [newProfile, setNewProfile] = useState('');
   const [slowSpeech, setSlowSpeech] = useState(false);
   const speechRate = tier.speechRate * (slowSpeech ? 0.75 : 1);
-  const { tone } = useAudio();
+  const { tone, pop } = useAudio();
 
   const announce = useCallback((msg: string) => setAnnouncement(msg), []);
   const guide = useCallback((msg: string) => {
@@ -1125,8 +1173,8 @@ export default function App() {
             { key: 'numbers', label: `${t.numbers} 1–20`, icon: <span aria-hidden="true" className="text-4xl font-black text-violet-600">5</span>, action: () => { setCategory('numbers'); guide(t.numbers); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
             { key: 'colors', label: t.colors, icon: <Palette aria-hidden="true" className="h-10 w-10 text-pink-500" />, action: () => { setCategory('colors'); guide(t.colors); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
             { key: 'mirror', label: t.mirror, icon: <Camera aria-hidden="true" className="h-10 w-10 text-sky-600" />, action: () => { guide(t.mirror); document.getElementById('mirror')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'pop', label: t.popCount, icon: <PartyPopper aria-hidden="true" className="h-10 w-10 text-rose-500" />, action: () => { guide(t.popCount); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'match', label: t.signMatch, icon: <Puzzle aria-hidden="true" className="h-10 w-10 text-emerald-600" />, action: () => { guide(t.signMatch); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'pop', label: t.popCount, icon: <PartyPopper aria-hidden="true" className="h-10 w-10 text-rose-500" />, action: () => { guide(`${t.popCount}. ${t.popHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'match', label: t.signMatch, icon: <Puzzle aria-hidden="true" className="h-10 w-10 text-emerald-600" />, action: () => { guide(`${t.signMatch}. ${t.matchHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
           ]).map((tile) => (
             <button key={tile.key} type="button" aria-pressed={tile.key === category} onClick={tile.action} className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-[2rem] border-4 p-4 text-center font-black shadow-lg transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings.contrast ? 'border-yellow-300 bg-black text-yellow-200' : tile.key === category ? 'border-sky-400 bg-white text-slate-950 ring-4 ring-sky-300' : 'border-white bg-white text-slate-950'}`}>
               {tile.icon}
@@ -1285,7 +1333,7 @@ export default function App() {
             </div>
             <div>
               <h3 className="text-xl font-black">{t.popCount}</h3>
-              <div className="mt-3"><PopAndCount tier={tier} lang={lang} settings={settings} tone={tone} announce={announce} t={t} /></div>
+              <div className="mt-3"><PopAndCount tier={tier} lang={lang} settings={settings} tone={tone} pop={pop} announce={announce} t={t} /></div>
             </div>
             <div>
               <h3 className="text-xl font-black">{t.signMatch}</h3>
