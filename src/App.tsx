@@ -481,6 +481,18 @@ function BrailleCell({
   t: Strings;
 }) {
   const lastDot = useRef<number>(0);
+  const playCell = () => {
+    // Tap plays the WHOLE cell: one distinct note per raised dot, in dot
+    // order, so A (dot 1) = 1 note and B (dots 1,2) = 2 notes.
+    if (settings.sound && settings.brailleSounds) {
+      if (!dots.length) tone(240, { dur: 0.12, type: 'square', gain: 0.14 });
+      [...dots].sort((a, b) => a - b).forEach((dot, i) => {
+        window.setTimeout(() => tone(DOT_NOTES[dot], { dur: 0.3, type: 'triangle', gain: 0.3 }), i * 280);
+      });
+    }
+    buzz(dots.length ? dots.flatMap(() => [45, 90]).slice(0, -1) : 10, settings.vibration);
+    announce(`${label}: ${dots.length} ${t.dot}${dots.length === 1 ? '' : 's'}${dots.length ? ` — ${[...dots].sort((a, b) => a - b).map((d) => `${t.dot} ${d}`).join(', ')}` : ''}`);
+  };
   const playDot = (dot: number) => {
     if (dot === lastDot.current) return;
     lastDot.current = dot;
@@ -502,7 +514,7 @@ function BrailleCell({
     <button
       type="button"
       aria-label={`Braille ${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}`}
-      onPointerDown={(e) => { lastDot.current = 0; playDot(dotFromEvent(e)); }}
+      onPointerDown={(e) => { lastDot.current = dotFromEvent(e); playCell(); }}
       onPointerMove={(e) => { if (e.buttons > 0) playDot(dotFromEvent(e)); }}
       onPointerUp={() => { lastDot.current = 0; }}
       onPointerLeave={() => { lastDot.current = 0; }}
@@ -1049,9 +1061,9 @@ export default function App() {
     const current = Math.max(0, visibleSigns.findIndex((s) => s.id === selected?.id));
     const next = visibleSigns[(current + delta + visibleSigns.length) % visibleSigns.length];
     setSelectedId(next.id);
-    guide(label(next));
-    if (settings.sound) tone(440, { dur: 0.08, gain: 0.05 });
-  }, [guide, label, selected?.id, settings.sound, tone, visibleSigns]);
+    announce(label(next));
+    if (settings.sound) speak(`${label(next)}. ${t.steps(next)}`, lang, speechRate);
+  }, [announce, label, lang, selected?.id, settings.sound, speechRate, t, visibleSigns]);
 
   useEffect(() => {
     if (selected && !tierSigns.some((s) => s.id === selected.id)) setSelectedId(tierSigns[0]?.id ?? 'letter-A');
@@ -1194,7 +1206,7 @@ export default function App() {
                 key={s.id}
                 type="button"
                 aria-pressed={selected?.id === s.id}
-                onClick={() => { setSelectedId(s.id); guide(label(s)); if (settings.sound) tone(440, { dur: 0.08, gain: 0.05 }); }}
+                onClick={() => { setSelectedId(s.id); announce(label(s)); if (settings.sound) speak(`${label(s)}. ${t.steps(s)}`, lang, speechRate); }}
                 className={`rounded-[1.75rem] border-4 p-3 font-black shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${selected?.id === s.id ? 'border-pink-500 ring-4 ring-pink-300' : 'border-sky-100'}`}
                 style={{ minHeight: tier.targetPx + 28, background: s.colorHex ?? (settings.contrast ? '#000' : '#ffffff'), color: s.colorHex || settings.contrast ? '#fff' : '#0f172a' }}
               >
@@ -1210,7 +1222,7 @@ export default function App() {
           <section className={`${cardClass} no-print mt-6`} aria-label={label(selected)}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="text-4xl font-black" style={selected.colorHex ? { color: selected.colorHex } : undefined}>{label(selected)}</h2>
+                <h2 className="text-4xl font-black" style={selected.colorHex ? { color: selected.colorHex } : undefined}><button type="button" aria-label={`${t.hearSign}: ${label(selected)}`} className="rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { if (settings.sound) speak(`${label(selected)}. ${t.steps(selected)}`, lang, speechRate); }}>{label(selected)} <Volume2 className="inline h-7 w-7" aria-hidden="true" /></button></h2>
                 <p className="mt-1 text-xl font-bold">{lang === 'es' ? selected.phoneticEs : selected.phonetic}</p>
                 <p className="mt-2 max-w-2xl font-semibold">{shape(selected)}</p>
                 {selected.word ? <p className="mt-2 text-xl font-black">{selected.label} · {lang === 'es' ? selected.wordEs : selected.word}</p> : null}
