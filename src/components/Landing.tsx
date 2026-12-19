@@ -19,11 +19,11 @@ const buzz = () => {
 const bigButtonClass =
   'landing-focus block min-h-[80px] w-full rounded-3xl border-4 border-[#FFD700] bg-black px-6 py-5 text-center text-[32px] font-black leading-tight text-white';
 
-export default function Landing({ onEnter }: { onEnter: () => void }) {
-  const enter = (label: string) => {
+export default function Landing({ onEnter }: { onEnter: (target: 'talk' | 'app') => void }) {
+  const enter = (label: string, target: 'talk' | 'app') => {
     buzz();
     speakWarm(`${label}. Welcome to Luminous Hand. Learn it. Say it. Sign it. Live it.`, 'en', 1);
-    onEnter();
+    onEnter(target);
   };
 
   return (
@@ -49,8 +49,8 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           <button
             id="start-communicating"
             type="button"
-            aria-label="Start Communicating — open the LuminousHand learning app"
-            onClick={() => enter('Start Communicating')}
+            aria-label="Start Communicating — open the talk-together communication board"
+            onClick={() => enter('Start Communicating', 'talk')}
             className={`${bigButtonClass} mt-10`}
           >
             Start Communicating
@@ -96,7 +96,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
           <button
             type="button"
             aria-label="Open LuminousHand — open the LuminousHand learning app"
-            onClick={() => enter('Open LuminousHand')}
+            onClick={() => enter('Open LuminousHand', 'app')}
             className={bigButtonClass}
           >
             Open LuminousHand
