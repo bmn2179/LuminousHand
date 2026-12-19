@@ -254,12 +254,17 @@ const STR = {
     popCount: 'Pop-and-Count',
     popHint: 'Pop the right number of bubbles.',
     hearInstructions: 'Hear instructions',
+    hearOptions: 'Hear the options',
+    option: 'Option',
+    apple: 'Apple',
+    firstGroup: 'first group',
+    secondGroup: 'second group',
     check: 'Check',
     newRound: 'New round',
     signMatch: 'Sign Match',
     matchHint: 'Which handshape matches the sign?',
-    addition: 'Visual Addition Play',
-    additionHint: 'Count the apples, then pick the matching number sign.',
+    addition: 'Count the Apples',
+    additionHint: 'Tap each apple to count aloud, then pick the total.',
     quiz: 'Recall quiz',
     quizHint: 'Listen, then choose the sign.',
     dashboard: 'Caregiver dashboard',
@@ -342,12 +347,17 @@ const STR = {
     popCount: 'Explota y cuenta',
     popHint: 'Explota el número correcto de burbujas.',
     hearInstructions: 'Escuchar instrucciones',
+    hearOptions: 'Escuchar las opciones',
+    option: 'Opción',
+    apple: 'Manzana',
+    firstGroup: 'primer grupo',
+    secondGroup: 'segundo grupo',
     check: 'Comprobar',
     newRound: 'Nueva ronda',
     signMatch: 'Combina la seña',
     matchHint: '¿Qué forma de mano coincide con la seña?',
-    addition: 'Suma visual',
-    additionHint: 'Cuenta las manzanas y elige la seña del número correcto.',
+    addition: 'Cuenta las manzanas',
+    additionHint: 'Toca cada manzana para contar en voz alta y elige el total.',
     quiz: 'Quiz de memoria',
     quizHint: 'Escucha y elige la seña.',
     dashboard: 'Panel del cuidador',
@@ -952,7 +962,10 @@ function ChoiceGame({
   if (!prompt) return null;
   const label = (s: SignItem) => (lang === 'es' ? s.labelEs : s.label);
   const shape = (s: SignItem) => (lang === 'es' ? s.handshapeEs : s.handshape);
-  const instructions = () => mode === 'match' ? `${t.signMatch}. ${t.matchHint} ${label(prompt)}.` : `${t.quiz}. ${t.quizHint} ${t.steps(prompt)}`;
+  const optionText = (s: SignItem, i: number) => `${t.option} ${i + 1}: ${mode === 'match' ? shape(s) : label(s)}`;
+  const optionsSpeech = () => options.map((s, i) => optionText(s, i)).join(' ');
+  const instructions = () => `${mode === 'match' ? `${t.signMatch}. ${t.matchHint} ${label(prompt)}.` : `${t.quiz}. ${t.quizHint} ${t.steps(prompt)}`} ${optionsSpeech()}`;
+  useEffect(() => { if (round > 0) say(instructions(), lang, tier.speechRate, settings); }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (s: SignItem) => {
     const ok = s.id === prompt.id;
     setMessage(ok ? t.great : t.tryAgain);
@@ -970,12 +983,20 @@ function ChoiceGame({
         <button type="button" className="rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(instructions(), lang, tier.speechRate, settings)}>
           <Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearInstructions}
         </button>
+        <button type="button" className="rounded-full bg-violet-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(optionsSpeech(), lang, tier.speechRate, settings)}>
+          <Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearOptions}
+        </button>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {options.map((s) => (
-          <button key={s.id} type="button" onClick={() => choose(s)} className="rounded-3xl border-4 border-current bg-white/85 p-4 text-left font-semibold text-slate-900 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" style={{ minHeight: tier.targetPx }}>
-            {mode === 'match' ? shape(s) : label(s)}
-          </button>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label={t.hearOptions}>
+        {options.map((s, i) => (
+          <div key={s.id} className="flex items-stretch gap-2">
+            <button type="button" aria-label={optionText(s, i)} onFocus={() => say(optionText(s, i), lang, tier.speechRate, settings)} onClick={() => choose(s)} className="flex-1 rounded-3xl border-4 border-current bg-white/85 p-4 text-left font-semibold text-slate-900 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" style={{ minHeight: tier.targetPx }}>
+              <span aria-hidden="true"><strong>{t.option} {i + 1}:</strong> {mode === 'match' ? shape(s) : label(s)}</span>
+            </button>
+            <button type="button" aria-label={`${t.hearOptions}: ${optionText(s, i)}`} onClick={() => say(optionText(s, i), lang, tier.speechRate, settings)} className="rounded-3xl bg-blue-600 px-3 font-bold text-white shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">
+              <Volume2 className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
         ))}
       </div>
       <p aria-live="polite" className="mt-2 font-bold">{message}</p>
@@ -992,9 +1013,18 @@ function AdditionPlay({ lang, tier, settings, tone, announce, t }: { lang: Lang;
     return { a, b, sum: a + b };
   }, [round]);
   const options = useMemo(() => shuffle(Array.from(new Set([pair.sum, pair.sum + 1, Math.max(1, pair.sum - 1), pair.sum + 2])).slice(0, 4)), [pair]);
-  const apples = (n: number) => (
-    <span className="flex max-w-[180px] flex-wrap gap-1" aria-label={`${n}`}>
-      {Array.from({ length: n }, (_, i) => <span key={i} className="inline-block h-5 w-5 rounded-full bg-red-500 ring-2 ring-red-700" aria-hidden="true" />)}
+  const optionsSpeech = () => options.map((n, i) => `${t.option} ${i + 1}: ${n}`).join('. ');
+  const instructions = () => `${t.addition}. ${t.additionHint} ${optionsSpeech()}.`;
+  useEffect(() => { if (round > 0) say(instructions(), lang, tier.speechRate, settings); }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const apples = (n: number, group: string) => (
+    <span className="flex max-w-[220px] flex-wrap gap-2" role="group" aria-label={group}>
+      {Array.from({ length: n }, (_, i) => (
+        <button key={i} type="button" aria-label={`${t.apple} ${i + 1}, ${group}`}
+          onClick={() => { if (settings.sound) tone(392 + i * 40, { dur: 0.18, gain: 0.08 }); buzz(20, settings.vibration); say(String(i + 1), lang, tier.speechRate, settings); announce(`${t.apple} ${i + 1}, ${group}`); }}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-red-500 text-lg ring-2 ring-red-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">
+          <span aria-hidden="true">🍎</span>
+        </button>
+      ))}
     </span>
   );
   const choose = (n: number) => {
@@ -1009,13 +1039,14 @@ function AdditionPlay({ lang, tier, settings, tone, announce, t }: { lang: Lang;
   return (
     <div>
       <p className="font-bold">{t.additionHint}</p>
-      <button type="button" className="mt-2 rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(`${t.addition}. ${t.additionHint} ${pair.a} + ${pair.b}`, lang, tier.speechRate, settings)}><Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearInstructions}</button>
+      <button type="button" className="mt-2 rounded-full bg-blue-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(instructions(), lang, tier.speechRate, settings)}><Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearInstructions}</button>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-3xl font-black">
-        {apples(pair.a)}<span>+</span>{apples(pair.b)}<span>= ?</span>
+        {apples(pair.a, t.firstGroup)}<span aria-hidden="true">+</span>{apples(pair.b, t.secondGroup)}<span aria-hidden="true">= ?</span>
       </div>
-      <div className="mt-4 flex flex-wrap gap-3">
-        {options.map((n) => (
-          <button key={n} type="button" onClick={() => choose(n)} className="rounded-3xl bg-violet-600 px-6 py-4 text-2xl font-black text-white shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" style={{ minWidth: tier.targetPx, minHeight: tier.targetPx }}>{n}</button>
+      <button type="button" className="mt-3 rounded-full bg-violet-600 px-4 py-2 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => say(optionsSpeech(), lang, tier.speechRate, settings)}><Volume2 className="mr-1 inline h-4 w-4" aria-hidden="true" />{t.hearOptions}</button>
+      <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label={t.hearOptions}>
+        {options.map((n, i) => (
+          <button key={n} type="button" aria-label={`${t.option} ${i + 1}: ${n}`} onFocus={() => say(`${t.option} ${i + 1}: ${n}`, lang, tier.speechRate, settings)} onClick={() => choose(n)} className="rounded-3xl bg-violet-600 px-6 py-4 text-2xl font-black text-white shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" style={{ minWidth: tier.targetPx, minHeight: tier.targetPx }}><span aria-hidden="true">{n}</span></button>
         ))}
       </div>
       <p aria-live="polite" className="mt-2 font-bold">{message}</p>
