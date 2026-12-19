@@ -24,6 +24,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { speakWarm } from './utils/voice';
+import KidGuide from './components/KidGuide';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -1212,6 +1213,26 @@ export default function App() {
             </button>
           ))}
         </nav>
+
+        <KidGuide
+          lang={lang}
+          sound={settings.sound}
+          vibration={settings.vibration}
+          contrast={settings.contrast}
+          speechRate={speechRate}
+          announce={announce}
+          onGo={(action) => {
+            const behavior = settings.reducedMotion ? 'auto' : 'smooth';
+            if (action === 'letters' || action === 'numbers' || action === 'colors') {
+              setCategory(action);
+              window.setTimeout(() => document.getElementById('signs')?.scrollIntoView({ behavior }), 1200);
+            } else if (action === 'mirror') {
+              window.setTimeout(() => document.getElementById('mirror')?.scrollIntoView({ behavior }), 1200);
+            } else {
+              window.setTimeout(() => document.getElementById('games')?.scrollIntoView({ behavior }), 1200);
+            }
+          }}
+        />
 
         <section id="access" aria-label={t.access} className={`${cardClass} mt-5`}>
           <h2 className="flex items-center gap-2 text-xl font-black"><Eye aria-hidden="true" />{t.access}</h2>
