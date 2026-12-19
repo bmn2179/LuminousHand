@@ -1116,6 +1116,7 @@ export default function App() {
   const [activeProfile, setActiveProfile] = useState('Learner 1');
   const [newProfile, setNewProfile] = useState('');
   const [slowSpeech, setSlowSpeech] = useState(false);
+  const [page, setPage] = useState<'cover'|'welcome'|'ch1'|'ch2'|'ch3'>('cover');
   const speechRate = tier.speechRate * (slowSpeech ? 0.75 : 1);
   const { tone, pop } = useAudio();
 
@@ -1124,6 +1125,15 @@ export default function App() {
     setAnnouncement(msg);
     if (settings.sound && settings.voiceGuidance) speak(msg, lang, speechRate);
   }, [lang, settings.sound, settings.voiceGuidance, speechRate]);
+  const PAGES = [
+    { id: 'cover' as const, en: 'Front Cover', es: 'Portada' },
+    { id: 'welcome' as const, en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand' },
+    { id: 'ch1' as const, en: 'Chapter 1: ASL Learning', es: 'Capítulo 1: Aprender ASL' },
+    { id: 'ch2' as const, en: 'Chapter 2: Blind and Braille', es: 'Capítulo 2: Ciegos y Braille' },
+    { id: 'ch3' as const, en: 'Chapter 3: Sighted and Hearing Kids', es: 'Capítulo 3: Niños que ven y oyen' },
+  ];
+  const goPage = (id: typeof page) => { setPage(id); const pg = PAGES.find(x=>x.id===id); if(pg) guide(lang==='es'?pg.es:pg.en); if(settings.vibration && navigator.vibrate) navigator.vibrate(60); window.scrollTo({top:0, behavior: settings.reducedMotion?'auto':'smooth'}); };
+  const pageIndex = PAGES.findIndex(x=>x.id===page);
   const tierSigns = useMemo(() => SIGNS.filter((s) => {
     if (s.category === 'letters') return SIGNS.filter((x) => x.category === 'letters').indexOf(s) < tier.letters;
     if (s.category === 'numbers') return Number(s.label) <= tier.numbers;
@@ -1168,6 +1178,22 @@ export default function App() {
       </nav>
       <div aria-live={settings.screenReader ? 'polite' : 'off'} className="sr-only">{announcement}</div>
 
+
+      {page === 'cover' ? (
+        <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 py-10 text-center">
+          <div className={`w-full rounded-[3rem] border-8 p-8 shadow-2xl ${settings.contrast ? 'border-yellow-300 bg-black' : 'border-white bg-gradient-to-br from-sky-400 via-sky-500 to-blue-600 text-white'}`}>
+            <span aria-hidden="true" className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-amber-400 to-emerald-400 shadow-lg ring-8 ring-white/70">
+              <Hand className="h-24 w-24 text-white" aria-hidden="true" />
+            </span>
+            <h1 className="mt-6 text-6xl font-black leading-tight">Luminous Hand</h1>
+            <p className="mt-3 text-2xl font-black">{t.motto}</p>
+            <p className="mx-auto mt-4 max-w-xl text-xl font-bold">{lang==='es' ? 'Un libro para aprender lengua de señas con sonido, tacto y juego.' : 'A book for learning sign language with sound, touch, and play.'}</p>
+            <button type="button" onClick={() => goPage('welcome')} aria-label={lang==='es'?'Abrir el libro':'Open the book'} className="mt-8 min-h-24 w-full rounded-full bg-amber-400 px-8 py-6 text-3xl font-black text-slate-950 shadow-xl focus:outline-none focus-visible:ring-8 focus-visible:ring-white">
+              <BookOpen className="mr-3 inline h-10 w-10" aria-hidden="true" />{lang==='es'?'Abrir el libro':'Open the Book'}
+            </button>
+          </div>
+        </main>
+      ) : (<>
       <header className="no-print mx-auto max-w-6xl px-4 pb-6 pt-8">
         <div className={`overflow-hidden rounded-[2.5rem] p-6 shadow-2xl ${settings.contrast ? 'border-4 border-yellow-300 bg-black' : 'bg-gradient-to-br from-sky-400 via-sky-500 to-blue-600 text-white'}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -1198,14 +1224,35 @@ export default function App() {
           </div>
         </div>
 
+
+        {page === 'welcome' ? (
+          <section aria-label={lang==='es'?'Qué es Luminous Hand':'What Luminous Hand is'} className={`${cardClass} mt-5 text-center`}>
+            <h2 className="text-4xl font-black">{lang==='es'?'Bienvenidos':'Welcome'}</h2>
+            <p className="mx-auto mt-3 max-w-3xl text-xl font-bold">{lang==='es' ? 'Luminous Hand ayuda a niños ciegos, con baja visión, sordociegos, sordos y que ven y oyen a aprender lengua de señas americana juntos, con pasos hablados, sonidos Braille, vibración, espejo de práctica y juegos. Sin anuncios, sin rastreo, sin cuentas.' : 'Luminous Hand helps blind, low-vision, DeafBlind, deaf, and sighted and hearing kids learn American Sign Language together, with spoken steps, Braille sounds, vibration, a practice mirror, and games. No ads, no tracking, no accounts.'}</p>
+            <div className="mt-6 grid gap-4 text-left sm:grid-cols-3">
+              {([['ch1','Chapter 1','ASL Learning','Letters, numbers, colors, tracing, mirror, and games.','Capítulo 1','Aprender ASL','Letras, números, colores, trazo, espejo y juegos.'],['ch2','Chapter 2','Blind and Braille','Hear every step, feel Braille dots, and play by sound.','Capítulo 2','Ciegos y Braille','Escucha cada paso, siente los puntos Braille y juega con sonido.'],['ch3','Chapter 3','Sighted and Hearing Kids','See the signs, practice on camera, and sign with friends.','Capítulo 3','Niños que ven y oyen','Mira las señas, practica en cámara y signa con amigos.']] as const).map(([id,enT,enH,enD,esT,esH,esD]) => (
+                <button key={id} type="button" onClick={() => goPage(id)} className="min-h-40 rounded-[2rem] border-4 border-sky-300 bg-sky-50 p-5 text-slate-950 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">
+                  <span className="block font-black text-sky-700">{lang==='es'?esT:enT}</span>
+                  <span className="block text-2xl font-black">{lang==='es'?esH:enH}</span>
+                  <span className="mt-2 block font-bold">{lang==='es'?esD:enD}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section aria-label={PAGES[pageIndex] ? (lang==='es'?PAGES[pageIndex].es:PAGES[pageIndex].en) : ''} className={`${cardClass} mt-5 text-center`}>
+            <h2 className="text-4xl font-black">{lang==='es'?PAGES[pageIndex].es:PAGES[pageIndex].en}</h2>
+            <p className="mx-auto mt-2 max-w-3xl text-lg font-bold">{page==='ch1' ? (lang==='es'?'Aprende letras, números y colores en ASL. Toca una seña para escucharla.':'Learn ASL letters, numbers, and colors. Tap a sign to hear it.') : page==='ch2' ? (lang==='es'?'Todo habla. Toca las celdas Braille: un sonido por cada punto levantado.':'Everything talks. Tap the Braille cells: one sound for every raised dot.') : (lang==='es'?'Mira, practica en el espejo y juega para signar con tus amigos.':'Watch, practice in the mirror, and play so you can sign with your friends.')}</p>
+          </section>
+        )}
         <nav aria-label={t.signs} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {([
-            { key: 'letters', label: `${t.letters} A–Z`, icon: <span aria-hidden="true" className="text-4xl font-black text-sky-600">A</span>, action: () => { setCategory('letters'); guide(t.letters); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'numbers', label: `${t.numbers} 1–20`, icon: <span aria-hidden="true" className="text-4xl font-black text-violet-600">5</span>, action: () => { setCategory('numbers'); guide(t.numbers); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'colors', label: t.colors, icon: <Palette aria-hidden="true" className="h-10 w-10 text-pink-500" />, action: () => { setCategory('colors'); guide(t.colors); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'mirror', label: t.mirror, icon: <Camera aria-hidden="true" className="h-10 w-10 text-sky-600" />, action: () => { guide(t.mirror); document.getElementById('mirror')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'pop', label: t.popCount, icon: <PartyPopper aria-hidden="true" className="h-10 w-10 text-rose-500" />, action: () => { guide(`${t.popCount}. ${t.popHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'match', label: t.signMatch, icon: <Puzzle aria-hidden="true" className="h-10 w-10 text-emerald-600" />, action: () => { guide(`${t.signMatch}. ${t.matchHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'letters', label: `${t.letters} A–Z`, icon: <span aria-hidden="true" className="text-4xl font-black text-sky-600">A</span>, action: () => { setPage('ch1'); setCategory('letters'); guide(t.letters); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'numbers', label: `${t.numbers} 1–20`, icon: <span aria-hidden="true" className="text-4xl font-black text-violet-600">5</span>, action: () => { setPage('ch1'); setCategory('numbers'); guide(t.numbers); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'colors', label: t.colors, icon: <Palette aria-hidden="true" className="h-10 w-10 text-pink-500" />, action: () => { setPage('ch1'); setCategory('colors'); guide(t.colors); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'mirror', label: t.mirror, icon: <Camera aria-hidden="true" className="h-10 w-10 text-sky-600" />, action: () => { setPage('ch3'); guide(t.mirror); document.getElementById('mirror')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'pop', label: t.popCount, icon: <PartyPopper aria-hidden="true" className="h-10 w-10 text-rose-500" />, action: () => { setPage('ch1'); guide(`${t.popCount}. ${t.popHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'match', label: t.signMatch, icon: <Puzzle aria-hidden="true" className="h-10 w-10 text-emerald-600" />, action: () => { setPage('ch1'); guide(`${t.signMatch}. ${t.matchHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
           ]).map((tile) => (
             <button key={tile.key} type="button" aria-pressed={tile.key === category} onClick={tile.action} className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-[2rem] border-4 p-4 text-center font-black shadow-lg transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings.contrast ? 'border-yellow-300 bg-black text-yellow-200' : tile.key === category ? 'border-sky-400 bg-white text-slate-950 ring-4 ring-sky-300' : 'border-white bg-white text-slate-950'}`}>
               {tile.icon}
@@ -1223,12 +1270,12 @@ export default function App() {
           announce={announce}
           onGo={(action) => {
             const behavior = settings.reducedMotion ? 'auto' : 'smooth';
-            if (action === 'letters' || action === 'numbers' || action === 'colors') {
+            if (action === 'letters' || action === 'numbers' || action === 'colors') { setPage('ch1');
               setCategory(action);
               window.setTimeout(() => document.getElementById('signs')?.scrollIntoView({ behavior }), 1200);
-            } else if (action === 'mirror') {
+            } else if (action === 'mirror') { setPage('ch3');
               window.setTimeout(() => document.getElementById('mirror')?.scrollIntoView({ behavior }), 1200);
-            } else {
+            } else { setPage('ch1');
               window.setTimeout(() => document.getElementById('games')?.scrollIntoView({ behavior }), 1200);
             }
           }}
@@ -1457,12 +1504,19 @@ export default function App() {
           )}
         </section>
 
+
+        <nav aria-label={lang==='es'?'Pasar página':'Turn the page'} className="no-print mt-8 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" disabled={pageIndex<=0} onClick={() => goPage(PAGES[pageIndex-1].id)} className="min-h-20 rounded-full bg-slate-900 px-8 py-4 text-xl font-black text-white shadow disabled:opacity-40 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">← {lang==='es'?'Página anterior':'Previous Page'}</button>
+          <span className="font-black" aria-live="polite">{lang==='es'?PAGES[pageIndex].es:PAGES[pageIndex].en}</span>
+          <button type="button" disabled={pageIndex>=PAGES.length-1} onClick={() => goPage(PAGES[pageIndex+1].id)} className="min-h-20 rounded-full bg-amber-400 px-8 py-4 text-xl font-black text-slate-950 shadow disabled:opacity-40 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-500">{lang==='es'?'Página siguiente':'Next Page'} →</button>
+        </nav>
         <footer className="no-print mt-8 text-center font-bold">
           Luminous Hand · www.luminoushand.com · belinda.nanez@luminoushand.com ·{' '}
           <a className="underline" href="/privacy.html">Privacy Policy</a> ·{' '}
           <a className="underline" href="/support.html">Support</a>
         </footer>
       </main>
+      </>)}
     </div>
   );
 }
