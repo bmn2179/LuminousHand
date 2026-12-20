@@ -24,6 +24,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { speakWarm } from './utils/voice';
+import { playBraillePattern, playBrailleDot } from './utils/sound';
 import KidGuide from './components/KidGuide';
 import CartoonGenerator from './components/CartoonGenerator';
 import CartoonTeacher from './components/CartoonTeacher';
@@ -523,38 +524,45 @@ const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25
 const DOT_NOTES: Record<number, number> = { 1: 523.25, 2: 587.33, 3: 659.25, 4: 783.99, 5: 880.0, 6: 1046.5 };
 
 function BrailleCell({
-  dots, label, settings, tone, announce, t,
+  dots, label, settings, announce, t, lang, speechRate,
 }: {
   dots: number[];
   label: string;
   settings: Settings;
-  tone: (f: number, o?: { pan?: number; dur?: number; type?: OscillatorType; gain?: number }) => void;
   announce: (msg: string) => void;
   t: Strings;
+  lang: Lang;
+  speechRate: number;
 }) {
   const lastDot = useRef<number>(0);
+  const token = useRef(0);
+  // Braille MUST be hearable (Belinda Dec 20). Explicit tap always plays
+  // the whole pattern loud + then Sunny speaks — even if voice guidance
+  // or sound toggles are off. Speech waits until notes finish.
+  const speakAfter = (line: string, ms: number) => {
+    const my = ++token.current;
+    announce(line);
+    window.setTimeout(() => { if (token.current === my) speakWarm(line, lang, speechRate); }, ms + 120);
+  };
   const playCell = () => {
-    // Tap plays the WHOLE cell: one distinct note per raised dot, in dot
-    // order, so A (dot 1) = 1 note and B (dots 1,2) = 2 notes.
-    if (settings.sound && settings.brailleSounds) {
-      if (!dots.length) tone(240, { dur: 0.12, type: 'square', gain: 0.14 });
-      [...dots].sort((a, b) => a - b).forEach((dot, i) => {
-        window.setTimeout(() => tone(DOT_NOTES[dot], { dur: 0.3, type: 'triangle', gain: 0.3 }), i * 280);
-      });
-    }
-    buzz(dots.length ? dots.flatMap(() => [45, 90]).slice(0, -1) : 10, settings.vibration);
-    announce(`${label}: ${dots.length} ${t.dot}${dots.length === 1 ? '' : 's'}${dots.length ? ` — ${[...dots].sort((a, b) => a - b).map((d) => `${t.dot} ${d}`).join(', ')}` : ''}`);
+    const sorted = [...dots].sort((a, b) => a - b);
+    const ms = playBraillePattern(sorted);
+    buzz(sorted.length ? sorted.flatMap(() => [80, 120]).slice(0, -1) : 40, settings.vibration);
+    const line = lang === 'es'
+      ? `Braille ${label}. ${sorted.length} ${sorted.length === 1 ? 'punto levantado' : 'puntos levantados'}${sorted.length ? `: ${sorted.map((d) => `punto ${d}`).join(', ')}` : ''}.`
+      : `Braille ${label}. ${sorted.length} raised ${sorted.length === 1 ? 'dot' : 'dots'}${sorted.length ? `: ${sorted.map((d) => `dot ${d}`).join(', ')}` : ''}.`;
+    speakAfter(line, ms);
   };
   const playDot = (dot: number) => {
     if (dot === lastDot.current) return;
     lastDot.current = dot;
     const raised = dots.includes(dot);
-    if (settings.sound && settings.brailleSounds) {
-      if (raised) tone(DOT_NOTES[dot], { dur: 0.26, type: 'triangle', gain: 0.28 });
-      else tone(240, { dur: 0.1, type: 'square', gain: 0.14 });
-    }
-    buzz(raised ? 35 : 10, settings.vibration);
-    announce(`${label}: ${t.dot} ${dot} ${raised ? t.raised : t.empty}`);
+    const ms = playBrailleDot(dot, raised);
+    buzz(raised ? [80, 60, 80] : 35, settings.vibration);
+    const line = lang === 'es'
+      ? `${label}: punto ${dot}, ${raised ? 'levantado' : 'vacío'}.`
+      : `${label}: dot ${dot}, ${raised ? 'raised' : 'empty'}.`;
+    speakAfter(line, ms);
   };
   const dotFromEvent = (e: React.PointerEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -565,24 +573,26 @@ function BrailleCell({
   return (
     <button
       type="button"
-      aria-label={`Braille ${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}`}
+      aria-label={`Braille ${label}: ${dots.length ? dots.map((d) => `${t.dot} ${d}`).join(', ') : t.empty}. ${lang === 'es' ? 'Toca para escuchar los puntos' : 'Tap to hear the dots'}`}
       onPointerDown={(e) => { lastDot.current = dotFromEvent(e); playCell(); }}
       onPointerMove={(e) => { if (e.buttons > 0) playDot(dotFromEvent(e)); }}
       onPointerUp={() => { lastDot.current = 0; }}
       onPointerLeave={() => { lastDot.current = 0; }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playCell(); } }}
       className="touch-none rounded-2xl border-2 border-current bg-white/80 p-3 text-slate-900 shadow-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
-      style={{ minWidth: 72, minHeight: 96 }}
+      style={{ minWidth: 88, minHeight: 112 }}
     >
       <span className="grid grid-cols-2 gap-2" aria-hidden="true">
         {[1, 4, 2, 5, 3, 6].map((dot) => (
           <span
             key={dot}
-            className={`mx-auto block h-5 w-5 rounded-full border-2 ${dots.includes(dot) ? 'border-slate-900 bg-slate-900' : 'border-slate-300 bg-white'}`}
+            className={`mx-auto block h-6 w-6 rounded-full border-2 ${dots.includes(dot) ? 'border-slate-900 bg-slate-900' : 'border-slate-300 bg-white'}`}
           />
         ))}
       </span>
       <span className="mt-2 block text-center text-sm font-bold">{label}</span>
       <span className="block text-center text-2xl" aria-hidden="true">{brailleChar(dots)}</span>
+      <span className="block text-center text-xs font-black">{lang === 'es' ? '🔊 Toca y escucha' : '🔊 Tap & hear'}</span>
     </button>
   );
 }
@@ -1120,7 +1130,7 @@ export default function App() {
   const [activeProfile, setActiveProfile] = useState('Learner 1');
   const [newProfile, setNewProfile] = useState('');
   const [slowSpeech, setSlowSpeech] = useState(false);
-  type BookPage = 'cover'|'welcome'|'ch1'|'ch2'|'ch3'|'lessons'|'games'|'sunny'|'settings'|'dashboard';
+  type BookPage = 'cover'|'welcome'|'about'|'ch1'|'ch2'|'ch3'|'lessons'|'games'|'sunny'|'settings'|'dashboard';
   const [page, setPage] = useState<BookPage>('cover');
   const speechRate = tier.speechRate * (slowSpeech ? 0.75 : 1);
   const { tone, pop } = useAudio();
@@ -1133,6 +1143,7 @@ export default function App() {
   const PAGES: Array<{ id: BookPage; en: string; es: string; tabEn: string; tabEs: string; hintEn: string; hintEs: string }> = [
     { id: 'cover', en: 'Front Cover', es: 'Portada', tabEn: 'Cover', tabEs: 'Portada', hintEn: 'Tap Open the Book to start. Sunny is in the corner if you need help.', hintEs: 'Toca Abrir el libro para empezar. Sunny está en la esquina si necesitas ayuda.' },
     { id: 'welcome', en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand', tabEn: 'Welcome', tabEs: 'Inicio', hintEn: 'Choose a chapter, or tap Sunny in the corner and ask.', hintEs: 'Elige un capítulo, o toca a Sunny en la esquina y pregunta.' },
+    { id: 'about', en: 'About Us: Little Hands, Limitless Possibilities', es: 'Nosotros: Manitas, posibilidades sin límites', tabEn: 'About', tabEs: 'Nosotros', hintEn: 'Our story and purpose. Tap Read this page and Sunny reads it aloud.', hintEs: 'Nuestra historia y propósito. Toca Leer esta página y Sunny la lee.' },
     { id: 'ch1', en: 'Chapter 1: Hands That Shine', es: 'Capítulo 1: Manos que brillan', tabEn: 'Ch. 1 ASL', tabEs: 'Cap. 1 ASL', hintEn: 'Tap a sign to hear the hand steps. Tap I Signed It when you practice.', hintEs: 'Toca una seña para escuchar los pasos. Toca Ya la signé cuando practiques.' },
     { id: 'ch2', en: 'Chapter 2: Sound and Touch Forest', es: 'Capítulo 2: Bosque de sonido y tacto', tabEn: 'Ch. 2 Blind', tabEs: 'Cap. 2 Ciegos', hintEn: 'Tap Listen to Scene. Tap left, center, or right. Tap the Braille cell to hear and feel dots.', hintEs: 'Toca Escuchar la escena. Toca izquierda, centro o derecha. Toca la celda Braille.' },
     { id: 'ch3', en: 'Chapter 3: Picture Book Meadow', es: 'Capítulo 3: Prado del libro ilustrado', tabEn: 'Ch. 3 Kids', tabEs: 'Cap. 3 Niños', hintEn: 'Tap Read Aloud, turn the story page, then hear the quiz options.', hintEs: 'Toca Leer en voz alta, pasa la página y escucha las opciones.' },
@@ -1298,6 +1309,50 @@ export default function App() {
         ) : null}
         </>) : null}
 
+
+        {page==='about' ? (
+        <section aria-label={lang==='es' ? 'Nosotros: Luminous Hand' : 'About Us: Luminous Hand'} className="mt-5 text-left">
+          <div className={`overflow-hidden rounded-3xl border-2 shadow-[4px_4px_0_0_#0C1B21] ${settings.contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-gradient-to-br from-[#FFF3D6] via-white to-[#DBEFFF] text-[#0C1B21]'}`}>
+            <div className="p-5 sm:p-8">
+              <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#0C1B21] bg-white px-4 py-1 text-xs font-black uppercase tracking-widest text-[#0C1B21]">♥ {lang==='es' ? 'Nuestra historia, nuestro propósito' : 'Our story, our purpose'}</span>
+              <div className="mt-4 grid gap-5 lg:grid-cols-12 lg:items-center">
+                <div className="lg:col-span-7">
+                  <h2 className="text-4xl font-black leading-tight sm:text-5xl">{lang==='es' ? 'Manitas.' : 'Little hands.'}<br /><span className="text-[#C2410C]">{lang==='es' ? 'Posibilidades sin límites.' : 'Limitless possibilities.'}</span></h2>
+                  <p className="mt-4 max-w-2xl text-lg font-semibold">
+                    {lang==='es'
+                      ? 'En Luminous Hand creemos que aprender empieza temprano, y que cada niño aprende mejor participando. Juntamos actividades con las manos, descubrimiento juguetón y lengua de señas americana (ASL) para niños, jóvenes y adultos — ciegos, con baja visión, sordociegos y videntes — de formas que pueden ver, oír, tocar y disfrutar.'
+                      : 'At Luminous Hand, we believe learning begins early — and children learn best when they can take part. We bring together hands-on activities, playful discovery, and American Sign Language (ASL) for kids, teens, and adults — blind, low-vision, DeafBlind, and sighted — in ways they can see, hear, touch, try, and enjoy.'}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    <button type="button" onClick={() => { const line = lang==='es' ? 'Manitas. Posibilidades sin límites. Míralo. Inténtalo. Signa. Luminous Hand es lengua de señas con sonido, Braille que suena y vibración, para aprendices ciegos, con baja visión, sordociegos y videntes. El aprendizaje principal es gratis. Sin anuncios, sin rastreo, sin cuentas. Tu cámara y tus datos se quedan en tu dispositivo. Apréndelo. Dilo. Signa. Vívelo.' : 'Little hands. Limitless possibilities. See it. Try it. Sign it. Luminous Hand is sign language with sound, Braille you can hear, and touch, for blind, low-vision, DeafBlind, and sighted learners. Core learning is free. No ads, no tracking, no accounts. Your camera and your data stay on your device. Learn it. Say it. Sign it. Live it.'; announce(line); speakWarm(line, lang, speechRate); if (settings.vibration && navigator.vibrate) navigator.vibrate(60); }} className="min-h-14 rounded-full border-2 border-[#0C1B21] bg-[#1753D5] px-6 py-3 font-black text-white shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FFB82E]">
+                      <Volume2 aria-hidden="true" className="mr-2 inline h-5 w-5" />{lang==='es' ? 'Leer esta página' : 'Read this page'}
+                    </button>
+                    <button type="button" onClick={() => goPage('ch2')} className="min-h-14 rounded-full border-2 border-[#0C1B21] bg-[#006B5A] px-6 py-3 font-black text-white shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FFB82E]">{lang==='es' ? 'Escuchar el Braille' : 'Hear the Braille'} ⠿</button>
+                  </div>
+                </div>
+                <div className="lg:col-span-5">
+                  <div className={`rounded-3xl border-2 p-5 text-center shadow-[4px_4px_0_0_#0C1B21] ${settings.contrast ? 'border-yellow-300 bg-black' : 'border-[#B45309] bg-white text-[#0C1B21]'}`}>
+                    <p aria-hidden="true" className="text-5xl">🤟 ✨ 📚</p>
+                    <p className="mt-3 text-2xl font-black">{lang==='es' ? 'Míralo. Inténtalo. Signa.' : 'See it. Try it. Sign it.'}</p>
+                    <p className="mt-2 font-semibold opacity-80">{lang==='es' ? 'Una forma más brillante de explorar letras, números, colores, Braille y comunicación.' : 'A brighter way to explore letters, numbers, colors, Braille, and communication.'}</p>
+                    <p className="mt-3 text-3xl" aria-label={lang==='es' ? 'Braille: Luminous Hand' : 'Braille: Luminous Hand'}>⠇⠥⠍⠊⠝⠕⠥⠎ ⠓⠁⠝⠙</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className={`border-t-2 p-5 sm:p-8 ${settings.contrast ? 'border-yellow-300' : 'border-[#F59E0B] bg-white/80 text-[#0C1B21]'}`}>
+              <h3 className="text-3xl font-black text-[#1753D5]">{lang==='es' ? 'Nuestra historia' : 'Our Story'}</h3>
+              <p className="mt-3 max-w-3xl text-lg font-semibold">
+                {lang==='es'
+                  ? 'Luminous Hand nació de un deseo sencillo y personal: que ningún niño se quede fuera de la conversación. Cada seña se dice paso a paso, cada punto Braille hace su propia nota, y el teléfono vibra con patrones que se pueden sentir — para que aprender señas funcione con los ojos, los oídos o las manos. El aprendizaje principal siempre será gratis para aprendices y probadores, sin anuncios ni rastreo, y nada sale de tu dispositivo.'
+                  : 'Luminous Hand began with a simple, personal wish: that no child be left out of the conversation. Every sign is spoken step by step, every Braille dot makes its own note, and the phone buzzes patterns you can feel — so learning signs works by eye, by ear, or by hand. Core learning stays free for learners and testers, with no ads and no tracking, and nothing leaves your device.'}
+              </p>
+              <p className="mt-3 text-xl font-black">{t.motto}</p>
+            </div>
+          </div>
+        </section>
+        ) : null}
+
         {page==='sunny' ? (<>
         <KidGuide
           lang={lang}
@@ -1451,7 +1506,7 @@ export default function App() {
                 <p className="mt-1 font-semibold">{t.brailleHint}</p>
                 <div className="mt-3 flex flex-wrap gap-3">
                   {brailleCellsFor(selected).map((cell, i) => (
-                    <BrailleCell key={`${selected.id}-${i}`} dots={cell.dots} label={cell.label} settings={settings} tone={tone} announce={announce} t={t} />
+                    <BrailleCell key={`${selected.id}-${i}`} dots={cell.dots} label={cell.label} settings={settings} announce={announce} t={t} lang={lang} speechRate={speechRate} />
                   ))}
                 </div>
                 <p className="mt-2 text-3xl" aria-label={`${t.braille}: ${label(selected)}`}>{brailleText(selected)}</p>

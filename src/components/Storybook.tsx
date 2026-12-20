@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Hand, Volume2 } from 'lucide-react';
 import { speakWarm } from '../utils/voice';
+import { playBraillePattern, playBrailleDot } from '../utils/sound';
 
 type Lang = 'en' | 'es';
 export type StoryPage = 'welcome' | 'ch1' | 'ch2' | 'ch3';
@@ -37,6 +38,8 @@ const SIGNS = [
 ];
 
 const LUMI: Record<string, { dots: number[]; shape: string; shapeEs: string }> = {
+  A: { dots: [1], shape: 'Make a fist with your thumb resting along the side.', shapeEs: 'Haz un puño con el pulgar al lado.' },
+  B: { dots: [1, 2], shape: 'Four fingers straight up, thumb folded across your palm.', shapeEs: 'Cuatro dedos hacia arriba, pulgar doblado.' },
   L: { dots: [1, 2, 3], shape: 'Index finger straight up, thumb stretched out to the side, like the letter L.', shapeEs: 'Índice hacia arriba y pulgar hacia el lado, como la letra L.' },
   U: { dots: [1, 3, 6], shape: 'Index and middle fingers straight up, pressed together.', shapeEs: 'Índice y dedo medio hacia arriba, pegados.' },
   M: { dots: [1, 3, 4], shape: 'Fold three fingers down over your thumb.', shapeEs: 'Dobla tres dedos sobre tu pulgar.' },
@@ -81,6 +84,32 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
   };
   const buzz = (pattern: number | number[] = 50) => {
     if (vibration && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(pattern);
+  };
+
+  // Braille MUST be hearable (Belinda Dec 20: "You can't hear the brail").
+  // Notes first — whole pattern, loud, distinct per dot — then Sunny
+  // speaks letter + dots + count after the notes finish. An explicit
+  // Braille tap always sounds/speaks, even if sound guidance is off.
+  const brailleToken = useRef(0);
+  const hearBraille = (ch: string) => {
+    const dots = LUMI[ch].dots;
+    const my = ++brailleToken.current;
+    const ms = playBraillePattern(dots);
+    buzz(dots.flatMap(() => [80, 120]).slice(0, -1));
+    const line = es
+      ? `Letra ${ch}. ${dots.length} ${dots.length === 1 ? 'punto levantado' : 'puntos levantados'}: ${dots.map((d) => `punto ${d}`).join(', ')}.`
+      : `Letter ${ch}. ${dots.length} raised ${dots.length === 1 ? 'dot' : 'dots'}: ${dots.map((d) => `dot ${d}`).join(', ')}.`;
+    announce(line);
+    window.setTimeout(() => { if (brailleToken.current === my) speakWarm(line, lang, speechRate); }, ms + 120);
+  };
+  const hearBrailleDot = (ch: string, dot: number) => {
+    const raised = LUMI[ch].dots.includes(dot);
+    const my = ++brailleToken.current;
+    const ms = playBrailleDot(dot, raised);
+    buzz(raised ? [80, 60, 80] : 35);
+    const line = es ? `Punto ${dot}, ${raised ? 'levantado' : 'vacío'}. Letra ${ch}.` : `Dot ${dot}, ${raised ? 'raised' : 'empty'}. Letter ${ch}.`;
+    announce(line);
+    window.setTimeout(() => { if (brailleToken.current === my) speakWarm(line, lang, speechRate); }, ms + 80);
   };
 
   // Real generated nature sounds (on-device WebAudio, no files/tracking).
@@ -264,10 +293,10 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           </div>
 
           <div className={`mt-5 rounded-2xl ${sticker} ${soft} ${contrast ? 'border-yellow-300' : 'border-[#0C1B21]'} p-4`}>
-            <h3 className="font-black">{es ? 'Deletrea “LUMI” en ASL — toca una letra' : 'Spell “LUMI” in ASL — tap a letter'}</h3>
+            <h3 className="font-black">{es ? 'Deletrea en ASL — toca una letra y escucha su Braille' : 'Fingerspell in ASL — tap a letter and hear its Braille'}</h3>
             <div className="mt-3 grid grid-cols-4 gap-2">
               {Object.keys(LUMI).map((ch) => (
-                <button key={ch} type="button" aria-pressed={letter === ch} onClick={() => { setLetter(ch); say(`${es ? 'Letra' : 'Letter'} ${ch}. ${es ? LUMI[ch].shapeEs : LUMI[ch].shape}`); buzz(40); }} className={`${stickerBtn} min-h-16 rounded-xl text-3xl font-black ${letter === ch ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{ch}</button>
+                <button key={ch} type="button" aria-pressed={letter === ch} onClick={() => { setLetter(ch); hearBraille(ch); const shapeLine = `${es ? 'Forma de la mano' : 'Handshape'}: ${es ? LUMI[ch].shapeEs : LUMI[ch].shape}`; window.setTimeout(() => { announce(shapeLine); speakWarm(shapeLine, lang, speechRate); }, 60 + LUMI[ch].dots.length * 340 + 2600); }} className={`${stickerBtn} min-h-16 rounded-xl text-3xl font-black ${letter === ch ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{ch}</button>
               ))}
             </div>
             <p aria-live="polite" className="mt-2 font-semibold">{es ? 'Letra' : 'Letter'} {letter}: {es ? LUMI[letter].shapeEs : LUMI[letter].shape}</p>
@@ -328,23 +357,27 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           </div>
 
           <div className={`mt-5 rounded-2xl ${sticker} ${soft} ${contrast ? 'border-yellow-300' : 'border-[#0C1B21]'} p-4`}>
-            <h3 className="font-black">{es ? 'Celda Braille “LUMI” — toca una letra, luego los puntos' : 'Braille cell “LUMI” — tap a letter, then the dots'}</h3>
+            <h3 className="font-black">{es ? 'Celda Braille — toca A, luego B, y escucha la diferencia' : 'Braille cell — tap A, then B, and hear the difference'}</h3>
             <div className="mt-3 flex flex-wrap items-center gap-5">
               <div className={`grid grid-cols-2 gap-3 rounded-2xl border-2 p-4 ${contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-white'}`} role="group" aria-label={`${es ? 'Celda Braille, letra' : 'Braille cell, letter'} ${letter}, ${es ? 'puntos' : 'dots'} ${dots.join(', ')}`}>
                 {[1, 4, 2, 5, 3, 6].map((dot) => {
                   const raised = dots.includes(dot);
                   return (
-                    <button key={dot} type="button" aria-label={`${es ? 'Punto' : 'Dot'} ${dot}, ${raised ? (es ? 'levantado' : 'raised') : (es ? 'vacío' : 'empty')}`} onClick={() => { say(`${es ? 'Punto' : 'Dot'} ${dot}, ${raised ? (es ? 'levantado' : 'raised') : (es ? 'vacío' : 'empty')}.`); buzz(raised ? [70, 50, 70] : 30); }} className={`h-12 w-12 rounded-full border-2 border-[#0C1B21] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1753D5] ${raised ? 'bg-[#0C1B21]' : 'bg-white'}`} />
+                    <button key={dot} type="button" aria-label={`${es ? 'Punto' : 'Dot'} ${dot}, ${raised ? (es ? 'levantado' : 'raised') : (es ? 'vacío' : 'empty')}`} onClick={() => hearBrailleDot(letter, dot)} className={`h-12 w-12 rounded-full border-2 border-[#0C1B21] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1753D5] ${raised ? 'bg-[#0C1B21]' : 'bg-white'}`} />
                   );
                 })}
               </div>
               <div className="min-w-56 flex-1">
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {Object.keys(LUMI).map((ch) => (
-                    <button key={ch} type="button" aria-pressed={letter === ch} onClick={() => { setLetter(ch); say(`${es ? 'Letra' : 'Letter'} ${ch}. ${es ? 'Puntos levantados' : 'Raised dots'} ${LUMI[ch].dots.join(', ')}.`); buzz(LUMI[ch].dots.flatMap(() => [70, 60])); }} className={`${stickerBtn} min-h-14 rounded-xl text-2xl font-black ${letter === ch ? 'border-[#0C1B21] bg-[#006B5A] text-white' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{ch}</button>
+                    <button key={ch} type="button" aria-pressed={letter === ch} onClick={() => { setLetter(ch); hearBraille(ch); }} className={`${stickerBtn} min-h-14 rounded-xl text-2xl font-black ${letter === ch ? 'border-[#0C1B21] bg-[#006B5A] text-white' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{ch}</button>
                   ))}
                 </div>
                 <p aria-live="polite" className="mt-2 font-semibold">{es ? 'Letra' : 'Letter'} {letter}: {es ? 'puntos' : 'dots'} {dots.join(', ')}.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => hearBraille(letter)} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#FFB82E] px-5 py-2 font-black text-[#0C1B21]`}><Volume2 aria-hidden="true" className="mr-2 inline h-5 w-5" />{es ? 'Escuchar el Braille' : 'Hear the Braille'} ({letter})</button>
+                  <button type="button" onClick={() => { setLetter('A'); hearBraille('A'); window.setTimeout(() => { setLetter('B'); hearBraille('B'); }, 2600); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-white px-5 py-2 font-black text-[#0C1B21]`}>{es ? 'Comparar A y B' : 'Compare A and B'}</button>
+                </div>
                 <button type="button" onClick={() => { say(es ? 'Las celdas Braille reales están en cada lección de letras, en la página de Lecciones. Un sonido por cada punto levantado.' : 'The real Braille cells are in every letter lesson, on the Lessons page. One sound for every raised dot.'); onGo('letters'); }} className={`${stickerBtn} mt-2 min-h-12 rounded-full border-[#0C1B21] bg-[#1753D5] px-5 py-2 font-black text-white`}>{es ? 'Braille en las lecciones' : 'Braille in the lessons'}</button>
               </div>
             </div>
