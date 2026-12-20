@@ -27,6 +27,7 @@ import { speakWarm } from './utils/voice';
 import KidGuide from './components/KidGuide';
 import CartoonGenerator from './components/CartoonGenerator';
 import CartoonTeacher from './components/CartoonTeacher';
+import Storybook from './components/Storybook';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -1130,9 +1131,9 @@ export default function App() {
   const PAGES = [
     { id: 'cover' as const, en: 'Front Cover', es: 'Portada' },
     { id: 'welcome' as const, en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand' },
-    { id: 'ch1' as const, en: 'Chapter 1: ASL Learning', es: 'Capítulo 1: Aprender ASL' },
-    { id: 'ch2' as const, en: 'Chapter 2: Blind and Braille', es: 'Capítulo 2: Ciegos y Braille' },
-    { id: 'ch3' as const, en: 'Chapter 3: Sighted and Hearing Kids', es: 'Capítulo 3: Niños que ven y oyen' },
+    { id: 'ch1' as const, en: 'Chapter 1: Hands That Shine', es: 'Capítulo 1: Manos que brillan' },
+    { id: 'ch2' as const, en: 'Chapter 2: Sound and Touch Forest', es: 'Capítulo 2: Bosque de sonido y tacto' },
+    { id: 'ch3' as const, en: 'Chapter 3: Picture Book Meadow', es: 'Capítulo 3: Prado del libro ilustrado' },
   ];
   const goPage = (id: typeof page) => { setPage(id); const pg = PAGES.find(x=>x.id===id); if(pg) guide(lang==='es'?pg.es:pg.en); if(settings.vibration && navigator.vibrate) navigator.vibrate(60); window.scrollTo({top:0, behavior: settings.reducedMotion?'auto':'smooth'}); };
   const pageIndex = PAGES.findIndex(x=>x.id===page);
@@ -1162,10 +1163,10 @@ export default function App() {
 
   const rootClass = settings.contrast
     ? 'min-h-screen bg-black text-yellow-200'
-    : 'min-h-screen bg-gradient-to-b from-sky-300 via-sky-100 to-cyan-50 text-slate-950';
+    : 'min-h-screen bg-[#F3F6FD] text-[#0C1B21]';
   const cardClass = settings.contrast
     ? 'rounded-[2rem] border-4 border-yellow-300 bg-black p-5 shadow'
-    : 'rounded-[2rem] border-4 border-white bg-white/95 p-5 shadow-xl';
+    : 'rounded-3xl border-2 border-[#0C1B21] bg-white p-5 shadow-[4px_4px_0_0_#0C1B21]';
   const textScale = settings.largeText ? 'text-lg' : 'text-base';
 
   const toggleSetting = (key: keyof Settings) => setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -1183,25 +1184,25 @@ export default function App() {
 
       {page === 'cover' ? (
         <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 py-10 text-center">
-          <div className={`w-full rounded-[3rem] border-8 p-8 shadow-2xl ${settings.contrast ? 'border-yellow-300 bg-black' : 'border-white bg-gradient-to-br from-sky-400 via-sky-500 to-blue-600 text-white'}`}>
-            <span aria-hidden="true" className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-amber-400 to-emerald-400 shadow-lg ring-8 ring-white/70">
+          <div className={`w-full rounded-[3rem] border-8 p-8 shadow-2xl ${settings.contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-white text-[#0C1B21] shadow-[6px_6px_0_0_#0C1B21]'}`}>
+            <span aria-hidden="true" className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-gradient-to-br from-[#FFB82E] via-[#FF7A66] to-[#1753D5] shadow-[4px_4px_0_0_#0C1B21] border-2 border-[#0C1B21]">
               <Hand className="h-24 w-24 text-white" aria-hidden="true" />
             </span>
-            <h1 className="mt-6 text-6xl font-black leading-tight">Luminous Hand</h1>
+            <p className="mt-6 text-xs font-black uppercase tracking-widest">Sunny · Luminous Hand</p><h1 className="mt-2 text-5xl font-black uppercase leading-tight sm:text-6xl">Every hand tells a story.</h1>
             <p className="mt-3 text-2xl font-black">{t.motto}</p>
             <p className="mx-auto mt-4 max-w-xl text-xl font-bold">{lang==='es' ? 'Un libro para aprender lengua de señas con sonido, tacto y juego.' : 'A book for learning sign language with sound, touch, and play.'}</p>
-            <button type="button" onClick={() => goPage('welcome')} aria-label={lang==='es'?'Abrir el libro':'Open the book'} className="mt-8 min-h-24 w-full rounded-full bg-amber-400 px-8 py-6 text-3xl font-black text-slate-950 shadow-xl focus:outline-none focus-visible:ring-8 focus-visible:ring-white">
+            <button type="button" onClick={() => goPage('welcome')} aria-label={lang==='es'?'Abrir el libro':'Open the book'} className="mt-8 min-h-24 w-full rounded-full border-2 border-[#0C1B21] bg-[#1753D5] px-8 py-6 text-3xl font-black text-white shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-8 focus-visible:ring-[#FFB82E]">
               <BookOpen className="mr-3 inline h-10 w-10" aria-hidden="true" />{lang==='es'?'Abrir el libro':'Open the Book'}
             </button>
           </div>
         </main>
       ) : (<>
       <header className="no-print mx-auto max-w-6xl px-4 pb-6 pt-8">
-        <div className={`overflow-hidden rounded-[2.5rem] p-6 shadow-2xl ${settings.contrast ? 'border-4 border-yellow-300 bg-black' : 'bg-gradient-to-br from-sky-400 via-sky-500 to-blue-600 text-white'}`}>
+        <div className={`overflow-hidden rounded-[2.5rem] p-6 shadow-2xl ${settings.contrast ? 'border-4 border-yellow-300 bg-black' : 'border-2 border-[#0C1B21] bg-white text-[#0C1B21] shadow-[4px_4px_0_0_#0C1B21]'}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-4">
-                <span aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-amber-400 to-emerald-400 shadow-lg ring-4 ring-white/70">
+                <span aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FFB82E] via-[#FF7A66] to-[#1753D5] shadow-[3px_3px_0_0_#0C1B21] border-2 border-[#0C1B21]">
                   <Hand className="h-11 w-11 text-white" aria-hidden="true" />
                 </span>
                 <div>
@@ -1211,7 +1212,7 @@ export default function App() {
               </div>
               <p className="mt-4 text-2xl font-black tracking-wide" aria-label={t.motto}>
                 {t.motto.split(' ').map((word, i) => (
-                  <span key={i} aria-hidden="true" className={['text-white','text-amber-200','text-pink-200','text-emerald-200','text-sky-100','text-violet-200','text-amber-200','text-pink-200'][i % 8]}>{word} </span>
+                  <span key={i} aria-hidden="true" className={(settings.contrast ? ['text-yellow-200','text-yellow-200','text-yellow-200','text-yellow-200'] : ['text-[#1753D5]','text-[#B45309]','text-[#006B5A]','text-[#C2410C]'])[i % 4]}>{word} </span>
                 ))}
               </p>
               <p className="mt-3 max-w-2xl font-semibold">{t.intro}</p>
@@ -1227,26 +1228,22 @@ export default function App() {
         </div>
 
 
-        {page === 'welcome' ? (
-          <section aria-label={lang==='es'?'Qué es Luminous Hand':'What Luminous Hand is'} className={`${cardClass} mt-5 text-center`}>
-            <h2 className="text-4xl font-black">{lang==='es'?'Bienvenidos':'Welcome'}</h2>
-            <p className="mx-auto mt-3 max-w-3xl text-xl font-bold">{lang==='es' ? 'Luminous Hand ayuda a niños ciegos, con baja visión, sordociegos, sordos y que ven y oyen a aprender lengua de señas americana juntos, con pasos hablados, sonidos Braille, vibración, espejo de práctica y juegos. Sin anuncios, sin rastreo, sin cuentas.' : 'Luminous Hand helps blind, low-vision, DeafBlind, deaf, and sighted and hearing kids learn American Sign Language together, with spoken steps, Braille sounds, vibration, a practice mirror, and games. No ads, no tracking, no accounts.'}</p>
-            <div className="mt-6 grid gap-4 text-left sm:grid-cols-3">
-              {([['ch1','Chapter 1','ASL Learning','Letters, numbers, colors, tracing, mirror, and games.','Capítulo 1','Aprender ASL','Letras, números, colores, trazo, espejo y juegos.'],['ch2','Chapter 2','Blind and Braille','Hear every step, feel Braille dots, and play by sound.','Capítulo 2','Ciegos y Braille','Escucha cada paso, siente los puntos Braille y juega con sonido.'],['ch3','Chapter 3','Sighted and Hearing Kids','See the signs, practice on camera, and sign with friends.','Capítulo 3','Niños que ven y oyen','Mira las señas, practica en cámara y signa con amigos.']] as const).map(([id,enT,enH,enD,esT,esH,esD]) => (
-                <button key={id} type="button" onClick={() => goPage(id)} className="min-h-40 rounded-[2rem] border-4 border-sky-300 bg-sky-50 p-5 text-slate-950 shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">
-                  <span className="block font-black text-sky-700">{lang==='es'?esT:enT}</span>
-                  <span className="block text-2xl font-black">{lang==='es'?esH:enH}</span>
-                  <span className="mt-2 block font-bold">{lang==='es'?esD:enD}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : (
-          <section aria-label={PAGES[pageIndex] ? (lang==='es'?PAGES[pageIndex].es:PAGES[pageIndex].en) : ''} className={`${cardClass} mt-5 text-center`}>
-            <h2 className="text-4xl font-black">{lang==='es'?PAGES[pageIndex].es:PAGES[pageIndex].en}</h2>
-            <p className="mx-auto mt-2 max-w-3xl text-lg font-bold">{page==='ch1' ? (lang==='es'?'Aprende letras, números y colores en ASL. Toca una seña para escucharla.':'Learn ASL letters, numbers, and colors. Tap a sign to hear it.') : page==='ch2' ? (lang==='es'?'Todo habla. Toca las celdas Braille: un sonido por cada punto levantado.':'Everything talks. Tap the Braille cells: one sound for every raised dot.') : (lang==='es'?'Mira, practica en el espejo y juega para signar con tus amigos.':'Watch, practice in the mirror, and play so you can sign with your friends.')}</p>
-          </section>
-        )}
+        <Storybook
+          lang={lang}
+          sound={settings.sound}
+          vibration={settings.vibration}
+          contrast={settings.contrast}
+          speechRate={speechRate}
+          page={page === 'cover' ? 'welcome' : page}
+          announce={announce}
+          onChapter={(id) => goPage(id)}
+          onGo={(action) => {
+            const behavior = settings.reducedMotion ? 'auto' : 'smooth';
+            if (action === 'letters' || action === 'numbers' || action === 'colors') { setCategory(action); window.setTimeout(() => document.getElementById('signs')?.scrollIntoView({ behavior }), 300); }
+            else if (action === 'mirror') { window.setTimeout(() => document.getElementById('mirror')?.scrollIntoView({ behavior }), 300); }
+            else { window.setTimeout(() => document.getElementById('games')?.scrollIntoView({ behavior }), 300); }
+          }}
+        />
         <nav aria-label={t.signs} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {([
             { key: 'letters', label: `${t.letters} A–Z`, icon: <span aria-hidden="true" className="text-4xl font-black text-sky-600">A</span>, action: () => { setPage('ch1'); setCategory('letters'); guide(t.letters); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
