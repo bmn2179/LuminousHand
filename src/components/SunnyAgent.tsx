@@ -1,5 +1,5 @@
 /**
- * Sunny — cartoon guide agent for Luminous Hand.
+ * Lumi — cartoon guide agent for Luminous Hand.
  * Animated SVG character, canned on-device answers only.
  * No cloud AI, no accounts, no tracking: nothing typed leaves the device.
  */
@@ -25,8 +25,8 @@ interface Props {
 
 const COPY = {
   en: {
-    tapSunny: 'Tap Sunny, your cartoon guide, to ask for help',
-    greeting: "Hi! I'm Sunny! Tap a choice and I'll take you there, or type a question. I answer right here on your device.",
+    tapLumi: 'Tap Lumi, your cartoon guide, to ask for help',
+    greeting: "Hi! I'm Lumi! Tap a choice and I'll take you there, or type a question. I answer right here on your device.",
     readPage: 'Read this page to me',
     teachLetter: 'Teach me a letter',
     teachSign: 'Teach me a sign',
@@ -34,11 +34,11 @@ const COPY = {
     chapter1: 'Chapter 1: ASL',
     chapter2: 'Chapter 2: Blind and Braille',
     chapter3: 'Chapter 3: Picture book',
-    close: 'Close Sunny',
-    askLabel: 'Type a question for Sunny',
-    askPlaceholder: 'Ask Sunny… how do I sign hello?',
+    close: 'Close Lumi',
+    askLabel: 'Type a question for Lumi',
+    askPlaceholder: 'Ask Lumi… how do I sign hello?',
     ask: 'Ask',
-    safety: 'Sunny answers on this device only. No accounts, no tracking.',
+    safety: 'Lumi answers on this device only. No accounts, no tracking.',
     letterLine: "Let's learn letters! Tap any letter and I'll say it and tell you the hand steps.",
     signLine: 'Chapter 1! Tap Hello, Friend, Thank You, or I Love You and I will say the hand steps.',
     gameLine: 'Games! Pop-and-Count pops and counts out loud. Sign Match reads every choice.',
@@ -51,8 +51,8 @@ const COPY = {
     yay: 'Yay! ',
   },
   es: {
-    tapSunny: 'Toca a Sunny, tu guía de caricatura, para pedir ayuda',
-    greeting: '¡Hola! Soy Sunny. Toca una opción y te llevo, o escribe una pregunta. Respondo aquí en tu dispositivo.',
+    tapLumi: 'Toca a Lumi, tu guía de caricatura, para pedir ayuda',
+    greeting: '¡Hola! Soy Lumi. Toca una opción y te llevo, o escribe una pregunta. Respondo aquí en tu dispositivo.',
     readPage: 'Léeme esta página',
     teachLetter: 'Enséñame una letra',
     teachSign: 'Enséñame una seña',
@@ -60,11 +60,11 @@ const COPY = {
     chapter1: 'Capítulo 1: ASL',
     chapter2: 'Capítulo 2: Ciegos y Braille',
     chapter3: 'Capítulo 3: Libro ilustrado',
-    close: 'Cerrar Sunny',
-    askLabel: 'Escribe una pregunta para Sunny',
+    close: 'Cerrar Lumi',
+    askLabel: 'Escribe una pregunta para Lumi',
     askPlaceholder: 'Pregunta… ¿cómo se dice hola en señas?',
     ask: 'Preguntar',
-    safety: 'Sunny responde solo en este dispositivo. Sin cuentas, sin rastreo.',
+    safety: 'Lumi responde solo en este dispositivo. Sin cuentas, sin rastreo.',
     letterLine: '¡Aprendamos letras! Toca una letra y te digo los pasos de la mano.',
     signLine: '¡Capítulo 1! Toca Hola, Amigo, Gracias o Te quiero y te digo los pasos.',
     gameLine: '¡Juegos! Pop-and-Count cuenta en voz alta. Sign Match lee cada opción.',
@@ -95,7 +95,7 @@ function canned(raw: string, lang: Lang): string {
 function SunnyFace({ mood, reducedMotion }: { mood: Mood; reducedMotion: boolean }) {
   const anim = reducedMotion ? '' : mood === 'celebrating' ? 'sunny-celebrate' : mood === 'talking' ? 'sunny-talk' : 'sunny-idle';
   return (
-    <svg viewBox="0 0 120 120" className={`h-full w-full ${anim}`} role="img" aria-label="Sunny, a smiling yellow cartoon hand over a rainbow book">
+    <svg viewBox="0 0 120 120" className={`h-full w-full ${anim}`} role="img" aria-label="Lumi, a smiling yellow cartoon hand over a rainbow book">
       {/* rainbow book */}
       <path d="M14 92 Q38 78 60 90 Q82 78 106 92 L106 106 Q82 94 60 104 Q38 94 14 106 Z" fill="#1753D5" stroke="#0C1B21" strokeWidth="3" />
       <path d="M20 94 Q40 84 60 93 Q80 84 100 94" fill="none" stroke="#FF7A66" strokeWidth="4" strokeLinecap="round" />
@@ -160,11 +160,11 @@ export default function SunnyAgent({ lang, sound, vibration, contrast, reducedMo
   return (
     <div className="no-print fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2">
       {open ? (
-        <section aria-label={lang === 'es' ? 'Pregúntale a Sunny' : 'Ask Sunny'} className={`w-[min(92vw,24rem)] rounded-3xl border-2 p-4 shadow-[5px_5px_0_0_#0C1B21] ${contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-[#FFF7E6] text-[#0C1B21]'}`}>
+        <section aria-label={lang === 'es' ? 'Pregúntale a Lumi' : 'Ask Lumi'} className={`w-[min(92vw,24rem)] rounded-3xl border-2 p-4 shadow-[5px_5px_0_0_#0C1B21] ${contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-[#FFF7E6] text-[#0C1B21]'}`}>
           <div className="flex items-start gap-3">
             <div aria-hidden="true" className="h-20 w-20 shrink-0"><SunnyFace mood={mood} reducedMotion={reducedMotion} /></div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-black">Sunny</h2>
+              <h2 className="text-xl font-black">Lumi</h2>
               <p aria-live="polite" className="font-bold">{message || t.greeting}</p>
               <p className="mt-1 text-sm font-semibold opacity-75">{t.safety}</p>
             </div>
@@ -187,13 +187,13 @@ export default function SunnyAgent({ lang, sound, vibration, contrast, reducedMo
       ) : null}
       <button
         type="button"
-        aria-label={t.tapSunny}
+        aria-label={t.tapLumi}
         aria-expanded={open}
         onClick={() => { const next = !open; setOpen(next); if (next) say(t.greeting); }}
         className={`h-24 w-24 rounded-full border-2 p-1 shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1753D5] ${contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-white'}`}
       >
         <SunnyFace mood={mood} reducedMotion={reducedMotion} />
-        <span className="sr-only">Sunny</span>
+        <span className="sr-only">Lumi</span>
       </button>
     </div>
   );

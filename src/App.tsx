@@ -537,7 +537,7 @@ function BrailleCell({
   const lastDot = useRef<number>(0);
   const token = useRef(0);
   // Braille MUST be hearable (Belinda Dec 20). Explicit tap always plays
-  // the whole pattern loud + then Sunny speaks — even if voice guidance
+  // the whole pattern loud + then Lumi speaks — even if voice guidance
   // or sound toggles are off. Speech waits until notes finish.
   const speakAfter = (line: string, ms: number) => {
     const my = ++token.current;
@@ -1141,13 +1141,13 @@ export default function App() {
     if (settings.sound && settings.voiceGuidance) speak(msg, lang, speechRate);
   }, [lang, settings.sound, settings.voiceGuidance, speechRate]);
   const PAGES: Array<{ id: BookPage; en: string; es: string; tabEn: string; tabEs: string; hintEn: string; hintEs: string }> = [
-    { id: 'about', en: 'About Us: Little Hands, Limitless Possibilities', es: 'Nosotros: Manitas, posibilidades sin límites', tabEn: 'About', tabEs: 'Nosotros', hintEn: 'Our story and purpose. Tap Read this page and Sunny reads it aloud.', hintEs: 'Nuestra historia y propósito. Toca Leer esta página y Sunny la lee.' },
-    { id: 'welcome', en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand', tabEn: 'Welcome', tabEs: 'Inicio', hintEn: 'Choose a chapter, or tap Sunny in the corner and ask.', hintEs: 'Elige un capítulo, o toca a Sunny en la esquina y pregunta.' },
-    { id: 'sunny', en: 'Ask Sunny and Cartoon Studio', es: 'Pregúntale a Sunny y estudio de caricaturas', tabEn: 'Sunny', tabEs: 'Sunny', hintEn: 'Ask Sunny, make a cartoon, or learn with the Cartoon Teacher. Everything stays on this device.', hintEs: 'Pregúntale a Sunny, haz una caricatura o aprende con la maestra. Todo se queda en este dispositivo.' },
+    { id: 'about', en: 'About Us: Little Hands, Limitless Possibilities', es: 'Nosotros: Manitas, posibilidades sin límites', tabEn: 'About', tabEs: 'Nosotros', hintEn: 'Our story and purpose. Tap Read this page and Lumi reads it aloud.', hintEs: 'Nuestra historia y propósito. Toca Leer esta página y Lumi la lee.' },
+    { id: 'welcome', en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand', tabEn: 'Welcome', tabEs: 'Inicio', hintEn: 'Choose a chapter, or tap Lumi in the corner and ask.', hintEs: 'Elige un capítulo, o toca a Lumi en la esquina y pregunta.' },
+    { id: 'sunny', en: 'Ask Lumi and Cartoon Studio', es: 'Pregúntale a Lumi y estudio de caricaturas', tabEn: 'Lumi', tabEs: 'Lumi', hintEn: 'Ask Lumi, make a cartoon, or learn with the Cartoon Teacher. Everything stays on this device.', hintEs: 'Pregúntale a Lumi, haz una caricatura o aprende con la maestra. Todo se queda en este dispositivo.' },
     { id: 'ch1', en: 'Chapter 1: Hands That Shine', es: 'Capítulo 1: Manos que brillan', tabEn: 'Ch. 1 ASL', tabEs: 'Cap. 1 ASL', hintEn: 'Tap a sign to hear the hand steps. Tap I Signed It when you practice.', hintEs: 'Toca una seña para escuchar los pasos. Toca Ya la signé cuando practiques.' },
     { id: 'ch2', en: 'Chapter 2: Sound and Touch Forest', es: 'Capítulo 2: Bosque de sonido y tacto', tabEn: 'Ch. 2 Blind', tabEs: 'Cap. 2 Ciegos', hintEn: 'Tap Listen to Scene. Tap left, center, or right. Tap the Braille cell to hear and feel dots.', hintEs: 'Toca Escuchar la escena. Toca izquierda, centro o derecha. Toca la celda Braille.' },
     { id: 'ch3', en: 'Chapter 3: Picture Book Meadow', es: 'Capítulo 3: Prado del libro ilustrado', tabEn: 'Ch. 3 Kids', tabEs: 'Cap. 3 Niños', hintEn: 'Tap Read Aloud, turn the story page, then hear the quiz options.', hintEs: 'Toca Leer en voz alta, pasa la página y escucha las opciones.' },
-    { id: 'lessons', en: 'Lessons and 123: Letters, Numbers 1 to 20, Colors, Braille, Tracing, and Mirror', es: 'Lecciones: letras, números, colores, Braille, trazo y espejo', tabEn: 'Lessons & 123', tabEs: 'Lecciones y 123', hintEn: 'Pick letters, numbers, or colors. Tap any sign and Sunny says it with the hand steps. Braille, tracing, and the practice mirror are on this page.', hintEs: 'Elige letras, números o colores. Toca una seña y Sunny la dice con los pasos. Braille, trazo y espejo están en esta página.' },
+    { id: 'lessons', en: 'Lessons and 123: Letters, Numbers 1 to 20, Colors, Braille, Tracing, and Mirror', es: 'Lecciones: letras, números, colores, Braille, trazo y espejo', tabEn: 'Lessons & 123', tabEs: 'Lecciones y 123', hintEn: 'Pick letters, numbers, or colors. Tap any sign and Lumi says it with the hand steps. Braille, tracing, and the practice mirror are on this page.', hintEs: 'Elige letras, números o colores. Toca una seña y Lumi la dice con los pasos. Braille, trazo y espejo están en esta página.' },
     { id: 'games', en: 'Games', es: 'Juegos', tabEn: 'Games', tabEs: 'Juegos', hintEn: 'Every game talks. Hear the instructions, hear the options, then tap your answer.', hintEs: 'Todos los juegos hablan. Escucha las instrucciones y las opciones, luego toca tu respuesta.' },
     { id: 'settings', en: 'Settings and Levels', es: 'Ajustes y niveles', tabEn: 'Settings', tabEs: 'Ajustes', hintEn: 'Turn voice, sound, vibration, contrast, and big targets on or off. Pick your level.', hintEs: 'Enciende o apaga voz, sonido, vibración, contraste y botones grandes. Elige tu nivel.' },
     { id: 'dashboard', en: 'Caregiver Dashboard', es: 'Panel para cuidadores', tabEn: 'Dashboard', tabEs: 'Panel', hintEn: 'Grown-ups: hold the button to open profiles, the sign index, and printable flashcards.', hintEs: 'Adultos: mantén el botón para abrir perfiles, el índice de señas y tarjetas para imprimir.' },
@@ -1219,7 +1219,7 @@ export default function App() {
             <span aria-hidden="true" className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-gradient-to-br from-[#FFB82E] via-[#FF7A66] to-[#1753D5] shadow-[4px_4px_0_0_#0C1B21] border-2 border-[#0C1B21]">
               <Hand className="h-24 w-24 text-white" aria-hidden="true" />
             </span>
-            <p className="mt-6 text-xs font-black uppercase tracking-widest">Sunny · Luminous Hand</p><h1 className="mt-2 text-5xl font-black uppercase leading-tight sm:text-6xl">Every hand tells a story.</h1>
+            <p className="mt-6 text-xs font-black uppercase tracking-widest">Lumi · Luminous Hand</p><h1 className="mt-2 text-5xl font-black uppercase leading-tight sm:text-6xl">Every hand tells a story.</h1>
             <p className="mt-3 text-2xl font-black">{t.motto}</p>
             <p className="mx-auto mt-4 max-w-xl text-xl font-bold">{lang==='es' ? 'Un libro para aprender lengua de señas con sonido, tacto y juego.' : 'A book for learning sign language with sound, touch, and play.'}</p>
             <button type="button" onClick={() => goPage('about')} aria-label={lang==='es'?'Abrir el libro':'Open the book'} className="mt-8 min-h-24 w-full rounded-full border-2 border-[#0C1B21] bg-[#1753D5] px-8 py-6 text-3xl font-black text-white shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-8 focus-visible:ring-[#FFB82E]">

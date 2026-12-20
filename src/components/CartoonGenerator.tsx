@@ -20,7 +20,7 @@ interface Props {
 }
 
 const CHARACTERS = [
-  { id: 'sunny', en: 'Sunny', es: 'Sunny', body: '#fbbf24', belly: '#fef3c7', accent: '#f97316' },
+  { id: 'sunny', en: 'Lumi', es: 'Lumi', body: '#fbbf24', belly: '#fef3c7', accent: '#f97316' },
   { id: 'owl', en: 'Ollie the Owl', es: 'Ollie el búho', body: '#8b5cf6', belly: '#ede9fe', accent: '#facc15' },
   { id: 'fox', en: 'Fiona the Fox', es: 'Fiona la zorra', body: '#fb923c', belly: '#fff7ed', accent: '#7c2d12' },
   { id: 'robot', en: 'Robo', es: 'Robo', body: '#38bdf8', belly: '#e0f2fe', accent: '#0369a1' },
@@ -275,8 +275,8 @@ export default function CartoonGenerator({ lang, sound, vibration, contrast, spe
       </h2>
       <p className="mt-2 text-xl font-bold">
         {lang === 'es'
-          ? 'Elige un personaje, un lugar y una seña. Sunny dibuja tu caricatura aquí mismo — sin cuentas y nada sale de tu dispositivo.'
-          : 'Pick a character, a place, and a sign. Sunny draws your cartoon right here — no accounts, and nothing leaves your device.'}
+          ? 'Elige un personaje, un lugar y una seña. Lumi dibuja tu caricatura aquí mismo — sin cuentas y nada sale de tu dispositivo.'
+          : 'Pick a character, a place, and a sign. Lumi draws your cartoon right here — no accounts, and nothing leaves your device.'}
       </p>
 
       <h3 className="mt-5 text-2xl font-black">{lang === 'es' ? '1. Elige tu personaje' : '1. Pick your character'}</h3>

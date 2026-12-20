@@ -1,5 +1,5 @@
 /**
- * AI Cartoon Teacher — Sunny and friends teach ASL step by step.
+ * AI Cartoon Teacher — Lumi and friends teach ASL step by step.
  * Animated cartoon teacher demonstrates each sign: watch, handshape,
  * movement, your turn. Spoken steps in the shared warm voice, big
  * buttons, vibration, praise and stars. All on-device: no external
@@ -22,7 +22,7 @@ interface Props {
 }
 
 const TEACHERS = [
-  { id: 'sunny', en: 'Sunny', es: 'Sunny', body: '#fbbf24', belly: '#fef3c7', accent: '#f97316' },
+  { id: 'sunny', en: 'Lumi', es: 'Lumi', body: '#fbbf24', belly: '#fef3c7', accent: '#f97316' },
   { id: 'owl', en: 'Ollie the Owl', es: 'Ollie el búho', body: '#8b5cf6', belly: '#ede9fe', accent: '#facc15' },
   { id: 'fox', en: 'Fiona the Fox', es: 'Fiona la zorra', body: '#fb923c', belly: '#fff7ed', accent: '#7c2d12' },
   { id: 'robot', en: 'Robo', es: 'Robo', body: '#38bdf8', belly: '#e0f2fe', accent: '#0369a1' },

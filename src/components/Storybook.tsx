@@ -2,7 +2,7 @@
  * LuminousHand storybook landing + chapters (Belinda's Dec 20 design,
  * rebuilt into the real app). No fake controls: every button speaks
  * through the shared warm voice, announces to screen readers, and
- * buzzes where vibration is on. Sunny is an on-device guide with
+ * buzzes where vibration is on. Lumi is an on-device guide with
  * canned answers — no external AI, images, fonts, or tracking.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -47,17 +47,17 @@ const LUMI: Record<string, { dots: number[]; shape: string; shapeEs: string }> =
 };
 
 const SCENES = [
-  { name: 'Whispering Brook', es: 'Arroyo que susurra', desc: 'Cool spring water splashes over round river pebbles on your left, while pine needles crunch under your sneakers.', descEs: 'El agua fresca salpica sobre piedras redondas a tu izquierda.', cues: ['Smooth river stone', 'Cool cedar mist', 'Bubbling water chime'], prompt: 'Imagine dipping one fingertip into the cool brook. Can you hear which side the songbird is on?', ears: { left: 'Left ear: cool brook water bubbling over smooth pebbles.', center: 'Center: Sunny humming a gentle lantern melody.', right: 'Right ear: a tiny wren chirping from a cedar branch.' } },
-  { name: 'Mossy Oak Bridge', es: 'Puente de roble', desc: 'Soft velvet moss cushions the wooden handrail as your boots tap across the wide oak planks.', descEs: 'Musgo suave cubre el barandal mientras cruzas el puente de roble.', cues: ['Velvet green moss', 'Warm oak handrail', 'Hollow plank echo'], prompt: 'Run your palm along the rail. Feel bumpy bark turn into soft moss in the middle of the bridge.', ears: { left: 'Left ear: ferns rustling in a warm breeze.', center: 'Center: steady footsteps across oak planks.', right: 'Right ear: Sunny tapping a lantern rhythm.' } },
+  { name: 'Whispering Brook', es: 'Arroyo que susurra', desc: 'Cool spring water splashes over round river pebbles on your left, while pine needles crunch under your sneakers.', descEs: 'El agua fresca salpica sobre piedras redondas a tu izquierda.', cues: ['Smooth river stone', 'Cool cedar mist', 'Bubbling water chime'], prompt: 'Imagine dipping one fingertip into the cool brook. Can you hear which side the songbird is on?', ears: { left: 'Left ear: cool brook water bubbling over smooth pebbles.', center: 'Center: Lumi humming a gentle lantern melody.', right: 'Right ear: a tiny wren chirping from a cedar branch.' } },
+  { name: 'Mossy Oak Bridge', es: 'Puente de roble', desc: 'Soft velvet moss cushions the wooden handrail as your boots tap across the wide oak planks.', descEs: 'Musgo suave cubre el barandal mientras cruzas el puente de roble.', cues: ['Velvet green moss', 'Warm oak handrail', 'Hollow plank echo'], prompt: 'Run your palm along the rail. Feel bumpy bark turn into soft moss in the middle of the bridge.', ears: { left: 'Left ear: ferns rustling in a warm breeze.', center: 'Center: steady footsteps across oak planks.', right: 'Right ear: Lumi tapping a lantern rhythm.' } },
   { name: 'Cedar Wind Chimes', es: 'Campanas de cedro', desc: 'Hollow bamboo and cedar chimes clink in a slow chord whenever the afternoon wind swirls through the treetops.', descEs: 'Campanas de bambú y cedro suenan cuando el viento pasa entre los árboles.', cues: ['Hollow bamboo tube', 'Silky wind ribbon', 'Warm brass bell'], prompt: 'Count three chime notes in a row. Longer tubes play deeper notes.', ears: { left: 'Left ear: a deep hollow cedar chime.', center: 'Center: a high silver bell ring.', right: 'Right ear: leaves clapping softly overhead.' } },
-  { name: 'Starlight Clearing', es: 'Claro de estrellas', desc: 'Evening crickets sing in a steady chorus while raised star dots on the page trace the Big Dipper.', descEs: 'Los grillos cantan mientras puntos en relieve forman la Osa Mayor.', cues: ['Raised star dots', 'Warm woven blanket', 'Evening cricket song'], prompt: 'Trace the seven raised stars with your fingertips. You found the Big Dipper.', ears: { left: 'Left ear: gentle evening crickets.', center: 'Center: Sunny reading the bedtime star map.', right: 'Right ear: a distant owl hoot.' } },
+  { name: 'Starlight Clearing', es: 'Claro de estrellas', desc: 'Evening crickets sing in a steady chorus while raised star dots on the page trace the Big Dipper.', descEs: 'Los grillos cantan mientras puntos en relieve forman la Osa Mayor.', cues: ['Raised star dots', 'Warm woven blanket', 'Evening cricket song'], prompt: 'Trace the seven raised stars with your fingertips. You found the Big Dipper.', ears: { left: 'Left ear: gentle evening crickets.', center: 'Center: Lumi reading the bedtime star map.', right: 'Right ear: a distant owl hoot.' } },
 ];
 
 const PAGES3 = [
-  { name: 'Sunlit Meadow', es: 'Prado soleado', story: 'Mia and Leo unlatched the golden book clasp on their picnic blanket. Out fluttered three paper butterflies, led by Sunny!', storyEs: 'Mia y Leo abrieron el libro dorado. ¡Salieron tres mariposas de papel con Sunny!', clue: 'Count the butterflies. Where are they leading Mia and Leo next?', bonus: 'Sign for butterfly: hook your thumbs together and flutter your fingers like wings.' },
-  { name: 'Cloud Castle', es: 'Castillo de nubes', story: 'With a soft paper-fold whoosh, a tall cardboard castle sprang up between the daisies, complete with a tiny drawbridge.', storyEs: 'Un castillo de cartón apareció entre las flores, con un puentecito.', clue: 'Peek in the tower window. Sunny is waving from the highest balcony.', bonus: 'Sign for house: fingertips touch like a roof, then hands come down like walls.' },
+  { name: 'Sunlit Meadow', es: 'Prado soleado', story: 'Mia and Leo unlatched the golden book clasp on their picnic blanket. Out fluttered three paper butterflies, led by Lumi!', storyEs: 'Mia y Leo abrieron el libro dorado. ¡Salieron tres mariposas de papel con Lumi!', clue: 'Count the butterflies. Where are they leading Mia and Leo next?', bonus: 'Sign for butterfly: hook your thumbs together and flutter your fingers like wings.' },
+  { name: 'Cloud Castle', es: 'Castillo de nubes', story: 'With a soft paper-fold whoosh, a tall cardboard castle sprang up between the daisies, complete with a tiny drawbridge.', storyEs: 'Un castillo de cartón apareció entre las flores, con un puentecito.', clue: 'Peek in the tower window. Lumi is waving from the highest balcony.', bonus: 'Sign for house: fingertips touch like a roof, then hands come down like walls.' },
   { name: 'Oak Tree Picnic', es: 'Picnic bajo el roble', story: 'Under the shady oak tree, a polite hedgehog traded three funny riddles for sweet red strawberries and story cards.', storyEs: 'Bajo el roble, un erizo amable cambió adivinanzas por fresas dulces.', clue: 'Why did the hedgehog love the storybook? Every page had a sharp ending!', bonus: 'Sign for share: slide one flat hand back and forth over the other.' },
-  { name: 'Lantern Dusk', es: 'Farol al anochecer', story: 'As fireflies blinked awake, Sunny lit a warm paper lantern so Mia and Leo could finish the very last page.', storyEs: 'Sunny encendió un farol de papel para terminar la última página.', clue: 'Great reading today. Tap Finished This Page to collect your meadow star.', bonus: 'Sign for star: brush your two index fingers upward past each other, twice, like twinkling.' },
+  { name: 'Lantern Dusk', es: 'Farol al anochecer', story: 'As fireflies blinked awake, Lumi lit a warm paper lantern so Mia and Leo could finish the very last page.', storyEs: 'Lumi encendió un farol de papel para terminar la última página.', clue: 'Great reading today. Tap Finished This Page to collect your meadow star.', bonus: 'Sign for star: brush your two index fingers upward past each other, twice, like twinkling.' },
 ];
 
 export default function Storybook({ lang, sound, vibration, contrast, speechRate, page, announce, onChapter, onGo }: Props) {
@@ -87,7 +87,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
   };
 
   // Braille MUST be hearable (Belinda Dec 20: "You can't hear the brail").
-  // Notes first — whole pattern, loud, distinct per dot — then Sunny
+  // Notes first — whole pattern, loud, distinct per dot — then Lumi
   // speaks letter + dots + count after the notes finish. An explicit
   // Braille tap always sounds/speaks, even if sound guidance is off.
   const brailleToken = useRef(0);
@@ -158,21 +158,21 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
   const soft = contrast ? 'bg-black text-yellow-200' : 'bg-[#F3F6FD] text-[#0C1B21]';
 
   const chapters = [
-    { id: 'ch1' as const, num: '01', title: es ? 'Capítulo 1 · ASL' : 'Chapter 1 · ASL', head: es ? 'Manos que brillan' : 'Hands That Shine', desc: es ? 'Aprende señas de cada día y deletrea con los dedos con Sunny.' : 'Learn everyday ASL signs and fingerspelling with Sunny.', meta: es ? '4 señas de práctica + lecciones reales de letras A–Z' : '4 practice signs + the real A–Z lessons page', bg: '#FF7A66', softBg: '#FFDAD6' },
+    { id: 'ch1' as const, num: '01', title: es ? 'Capítulo 1 · ASL' : 'Chapter 1 · ASL', head: es ? 'Manos que brillan' : 'Hands That Shine', desc: es ? 'Aprende señas de cada día y deletrea con los dedos con Lumi.' : 'Learn everyday ASL signs and fingerspelling with Lumi.', meta: es ? '4 señas de práctica + lecciones reales de letras A–Z' : '4 practice signs + the real A–Z lessons page', bg: '#FF7A66', softBg: '#FFDAD6' },
     { id: 'ch2' as const, num: '02', title: es ? 'Capítulo 2 · Ciegos' : 'Chapter 2 · Blind', head: es ? 'Bosque de sonido y tacto' : 'Sound & Touch Forest', desc: es ? 'Narración hablada, sonidos Braille y navegación por sonido.' : 'Spoken narration, Braille sounds, and sound-first navigation.', meta: es ? '4 escenas + celda Braille que suena' : '4 scenes + a Braille cell that sounds', bg: '#006B5A', softBg: '#B7FFEB' },
     { id: 'ch3' as const, num: '03', title: es ? 'Capítulo 3 · Niños' : 'Chapter 3 · Kids', head: es ? 'Prado del libro ilustrado' : 'Picture Book Meadow', desc: es ? 'Cuentos para leer en voz alta, con señas extra y preguntas.' : 'Read-aloud stories with sign-along bonuses and a quiz.', meta: es ? '4 páginas + pregunta del cuento' : '4 pages + story quiz', bg: '#1753D5', softBg: '#DBE1FF' },
   ];
 
   const modes = {
-    asl: { label: es ? 'Señas ASL' : 'ASL Signs', line: es ? 'Mira mis dedos. ¡Signemos HOLA juntos!' : '"Watch my fingers — let\'s sign HELLO together!"', desc: es ? 'En el Capítulo 1, Sunny dice cada forma de la mano paso a paso.' : 'In Chapter 1, Sunny says each handshape step by step and cheers you on.' },
+    asl: { label: es ? 'Señas ASL' : 'ASL Signs', line: es ? 'Mira mis dedos. ¡Signemos HOLA juntos!' : '"Watch my fingers — let\'s sign HELLO together!"', desc: es ? 'En el Capítulo 1, Lumi dice cada forma de la mano paso a paso.' : 'In Chapter 1, Lumi says each handshape step by step and cheers you on.' },
     blind: { label: es ? 'Ciegos · Audio' : 'Blind · Audio', line: es ? 'Escucha: el arroyo suena a tu izquierda y un búho adelante.' : '"Listen closely: the brook bubbles on your left, and an owl hoots ahead."', desc: es ? 'En el Capítulo 2, todo se narra y los puntos Braille hacen sonidos.' : 'In Chapter 2, everything is narrated and Braille dots make distinct sounds.' },
-    kids: { label: es ? 'Libro ilustrado' : 'Picture Book', line: es ? 'Toca el farol brillante y descubre qué hay tras el roble.' : '"Tap the glowing lantern to uncover what hides behind the oak tree!"', desc: es ? 'En el Capítulo 3, Sunny lee en voz alta con preguntas y señas extra.' : 'In Chapter 3, Sunny reads aloud with sign-along bonuses and a quiz.' },
+    kids: { label: es ? 'Libro ilustrado' : 'Picture Book', line: es ? 'Toca el farol brillante y descubre qué hay tras el roble.' : '"Tap the glowing lantern to uncover what hides behind the oak tree!"', desc: es ? 'En el Capítulo 3, Lumi lee en voz alta con preguntas y señas extra.' : 'In Chapter 3, Lumi reads aloud with sign-along bonuses and a quiz.' },
   };
 
   const prompts = [
     { q: es ? '¿Cómo se signa Amigo?' : '"How do I sign Friend?"', a: es ? 'Dobla los dos dedos índices como ganchitos, únelos, gira las manos y únelos al revés. Esa es la seña de AMIGO.' : 'Hook your two index fingers together like buddies linking arms, flip, and link again. That is the ASL sign for FRIEND.', tag: 'Chapter 01 · ASL' },
     { q: es ? 'Describe los sonidos del bosque' : '"Describe the forest sounds"', a: es ? 'La lluvia suave toca las hojas como tamborcitos y una brisa de cedro pasa sobre el puente.' : 'Soft rain taps the fern leaves like tiny drums, while a warm cedar breeze hums across the mossy bridge.', tag: 'Chapter 02 · Audio' },
-    { q: es ? '¡Dame una pista del cuento!' : '"Give me a story clue!"', a: es ? 'Tengo cinco dedos brillantes y brillo cuando pasas una página. ¿Quién soy? ¡Sunny!' : 'I have five bright fingers, no bones at all, and I glow when you turn a page. Who am I? Sunny!', tag: 'Chapter 03 · Story' },
+    { q: es ? '¡Dame una pista del cuento!' : '"Give me a story clue!"', a: es ? 'Tengo cinco dedos brillantes y brillo cuando pasas una página. ¿Quién soy? ¡Lumi!' : 'I have five bright fingers, no bones at all, and I glow when you turn a page. Who am I? Lumi!', tag: 'Chapter 03 · Story' },
   ];
   const [promptIdx, setPromptIdx] = useState(0);
 
@@ -187,7 +187,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
       <section aria-label={es ? 'Libro Luminous Hand' : 'Luminous Hand storybook'} className="mt-5 text-left">
         <div className={`rounded-3xl ${sticker} ${card} p-5 sm:p-8`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`rounded-full ${sticker} ${contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-white'} px-4 py-1 text-xs font-black uppercase tracking-widest`}>☀ {es ? 'Sunny, tu guía en el dispositivo' : 'Sunny, your on-device guide'}</span>
+            <span className={`rounded-full ${sticker} ${contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-white'} px-4 py-1 text-xs font-black uppercase tracking-widest`}>☀ {es ? 'Lumi, tu guía en el dispositivo' : 'Lumi, your on-device guide'}</span>
             <span className="text-xs font-black uppercase tracking-widest opacity-70">{es ? 'Sin anuncios · Sin rastreo · Sin cuentas' : 'No ads · No tracking · No accounts'}</span>
           </div>
           <div aria-hidden="true" className="mx-auto mt-5 flex h-36 w-36 items-center justify-center rounded-full border-2 border-[#0C1B21] bg-gradient-to-br from-[#FFB82E] via-[#FF7A66] to-[#1753D5] shadow-[4px_4px_0_0_#0C1B21]">
@@ -195,17 +195,17 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           </div>
           <h2 className="mt-5 text-center text-4xl font-black uppercase leading-tight sm:text-5xl">{es ? 'Cada mano cuenta una historia.' : 'Every hand tells a story.'}</h2>
           <p className="mx-auto mt-3 max-w-2xl text-center text-lg font-semibold">
-            {es ? 'Luminous Hand es un libro interactivo donde Sunny adapta cada página: lengua de señas, audio y tacto, o cuentos ilustrados. Todo habla.' : 'Luminous Hand is an interactive learning book where Sunny adapts every page — American Sign Language, audio-and-touch adventures, or illustrated picture tales. Everything talks.'}
+            {es ? 'Luminous Hand es un libro interactivo donde Lumi adapta cada página: lengua de señas, audio y tacto, o cuentos ilustrados. Todo habla.' : 'Luminous Hand is an interactive learning book where Lumi adapts every page — American Sign Language, audio-and-touch adventures, or illustrated picture tales. Everything talks.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {hearInstructions(es ? 'Bienvenidos a Luminous Hand. Elige un capítulo: Capítulo 1, señas ASL. Capítulo 2, ciegos y Braille. Capítulo 3, libro ilustrado. O pasa a las páginas de Lecciones y Juegos. Toca a Sunny en la esquina cuando quieras.' : 'Welcome to Luminous Hand. Choose a chapter. Chapter 1, ASL signs. Chapter 2, blind and Braille. Chapter 3, picture book. Or turn to the Lessons and Games pages. Tap Sunny in the corner any time.')}
+            {hearInstructions(es ? 'Bienvenidos a Luminous Hand. Elige un capítulo: Capítulo 1, señas ASL. Capítulo 2, ciegos y Braille. Capítulo 3, libro ilustrado. O pasa a las páginas de Lecciones y Juegos. Toca a Lumi en la esquina cuando quieras.' : 'Welcome to Luminous Hand. Choose a chapter. Chapter 1, ASL signs. Chapter 2, blind and Braille. Chapter 3, picture book. Or turn to the Lessons and Games pages. Tap Lumi in the corner any time.')}
             <button type="button" onClick={() => { say(es ? 'Empecemos a leer. Capítulo 1, Manos que brillan.' : "Let's start reading. Chapter 1, Hands That Shine."); buzz(60); onChapter('ch1'); }} className={`${stickerBtn} inline-flex min-h-14 items-center gap-2 rounded-full border-[#0C1B21] bg-[#1753D5] px-6 py-3 font-black text-white`}>
               <BookOpen aria-hidden="true" className="h-5 w-5" />{es ? 'Empezar a leer' : 'Start Reading'}
             </button>
           </div>
 
           <div className={`mt-7 rounded-2xl ${sticker} ${contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-[#FFEEDA]'} p-4 sm:p-5`}>
-            <p className="text-xs font-black uppercase tracking-widest">{es ? 'Escucha cómo Sunny se adapta' : 'Hear how Sunny adapts'}</p>
+            <p className="text-xs font-black uppercase tracking-widest">{es ? 'Escucha cómo Lumi se adapta' : 'Hear how Lumi adapts'}</p>
             <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label={es ? 'Modo de aprendizaje' : 'Learning mode preview'}>
               {(Object.keys(modes) as Array<keyof typeof modes>).map((key) => (
                 <button key={key} type="button" role="tab" aria-selected={mode === key} onClick={() => { setMode(key); say(`${modes[key].label}. ${modes[key].line} ${modes[key].desc}`); buzz(40); }} className={`${stickerBtn} min-h-12 rounded-full px-4 py-2 text-sm font-black uppercase ${mode === key ? 'border-[#0C1B21] bg-[#FF7A66] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>
@@ -239,14 +239,14 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
 
           <div className={`mt-7 rounded-2xl ${sticker} ${contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-[#E8EEFA]'} p-4 sm:p-5`}>
             <h3 className="text-2xl font-black">{es ? 'Una guía, tres formas de leer juntos.' : 'One guide, three ways to read together.'}</h3>
-            <p className="mt-1 font-semibold opacity-80">{es ? 'Toca una pregunta y Sunny responde hablando, en este dispositivo.' : 'Tap a question and Sunny answers out loud, right on this device.'}</p>
+            <p className="mt-1 font-semibold opacity-80">{es ? 'Toca una pregunta y Lumi responde hablando, en este dispositivo.' : 'Tap a question and Lumi answers out loud, right on this device.'}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {prompts.map((p, i) => (
                 <button key={p.q} type="button" aria-pressed={promptIdx === i} onClick={() => { setPromptIdx(i); say(p.a); buzz(40); }} className={`${stickerBtn} min-h-12 rounded-full px-4 py-2 font-black ${promptIdx === i ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{p.q}</button>
               ))}
             </div>
             <div aria-live="polite" className={`mt-3 rounded-xl border-2 ${contrast ? 'border-yellow-300 bg-black' : 'border-[#0C1B21] bg-white'} p-4`}>
-              <p className="text-xs font-black uppercase tracking-widest opacity-70">Sunny · {prompts[promptIdx].tag}</p>
+              <p className="text-xs font-black uppercase tracking-widest opacity-70">Lumi · {prompts[promptIdx].tag}</p>
               <p className="mt-1 text-lg font-bold">“{prompts[promptIdx].a}”</p>
             </div>
           </div>
@@ -264,7 +264,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           <h2 className="mt-1 text-4xl font-black">{es ? 'Manos que brillan' : 'Hands That Shine'}</h2>
           <div className="mt-3 flex flex-wrap gap-3">
             {hearInstructions(es ? 'Capítulo 1. Toca una seña para escuchar los pasos. Toca Ya la signé cuando practiques. Pasa a la página de Lecciones para letras, números y colores reales.' : 'Chapter 1. Tap a sign to hear the hand steps. Tap I Signed It when you practice. Turn to the Lessons page for real letters, numbers, and colors.')}
-            <button type="button" aria-pressed={slow} onClick={() => { setSlow(!slow); say(slow ? (es ? 'Velocidad normal.' : 'Normal speed.') : (es ? 'Cámara lenta. Sunny hablará más despacio.' : 'Slow motion. Sunny will speak more slowly.')); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${slow ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Cámara lenta' : 'Slow Motion'}: {slow ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
+            <button type="button" aria-pressed={slow} onClick={() => { setSlow(!slow); say(slow ? (es ? 'Velocidad normal.' : 'Normal speed.') : (es ? 'Cámara lenta. Lumi hablará más despacio.' : 'Slow motion. Lumi will speak more slowly.')); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${slow ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Cámara lenta' : 'Slow Motion'}: {slow ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
             <button type="button" aria-pressed={mirror} onClick={() => { setMirror(!mirror); say(mirror ? (es ? 'Espejo apagado.' : 'Mirror off.') : (es ? 'Espejo encendido. La mano se voltea como en un espejo.' : 'Mirror on. The hand flips like a mirror.')); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${mirror ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Espejo' : 'Mirror'}: {mirror ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
           </div>
 
@@ -321,8 +321,8 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           <p className="text-xs font-black uppercase tracking-widest" style={{ color: contrast ? undefined : '#006B5A' }}>{es ? 'Capítulo 02 · Ciegos y Braille' : 'Chapter 02 · Blind & Braille'} · {es ? 'Escena' : 'Scene'} {sceneIdx + 1} {es ? 'de' : 'of'} 4</p>
           <h2 className="mt-1 text-4xl font-black">{es ? 'Bosque de sonido y tacto' : 'Sound & Touch Forest'}</h2>
           <div className="mt-3 flex flex-wrap gap-3">
-            {hearInstructions(es ? 'Capítulo 2. Toca Escuchar la escena y Sunny la narra. Toca izquierda, centro o derecha para oír dónde está cada sonido. Toca la celda Braille para sentir y oír los puntos.' : 'Chapter 2. Tap Listen to Scene and Sunny narrates it. Tap left, center, or right to hear where each sound is. Tap the Braille cell to hear and feel the dots.')}
-            <button type="button" aria-pressed={calm} onClick={() => { setCalm(!calm); say(calm ? (es ? 'Ritmo normal.' : 'Normal voice pace.') : (es ? 'Ritmo tranquilo. Sunny hablará más despacio.' : 'Calm pace. Sunny will speak more slowly.')); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${calm ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Tranquilo 0.8x' : 'Calm 0.8x'}: {calm ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
+            {hearInstructions(es ? 'Capítulo 2. Toca Escuchar la escena y Lumi la narra. Toca izquierda, centro o derecha para oír dónde está cada sonido. Toca la celda Braille para sentir y oír los puntos.' : 'Chapter 2. Tap Listen to Scene and Lumi narrates it. Tap left, center, or right to hear where each sound is. Tap the Braille cell to hear and feel the dots.')}
+            <button type="button" aria-pressed={calm} onClick={() => { setCalm(!calm); say(calm ? (es ? 'Ritmo normal.' : 'Normal voice pace.') : (es ? 'Ritmo tranquilo. Lumi hablará más despacio.' : 'Calm pace. Lumi will speak more slowly.')); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${calm ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Tranquilo 0.8x' : 'Calm 0.8x'}: {calm ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
           </div>
 
           <div className={`mt-5 rounded-2xl ${sticker} ${soft} ${contrast ? 'border-yellow-300' : 'border-[#0C1B21]'} p-5`}>
@@ -414,7 +414,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
         <p className="text-xs font-black uppercase tracking-widest" style={{ color: contrast ? undefined : '#1753D5' }}>{es ? 'Capítulo 03 · Libro ilustrado' : 'Chapter 03 · Picture Book'} · {es ? 'Página' : 'Page'} {pageIdx + 1} {es ? 'de' : 'of'} 4</p>
         <h2 className="mt-1 text-4xl font-black">{es ? 'Prado del libro ilustrado' : 'Picture Book Meadow'}</h2>
         <div className="mt-3 flex flex-wrap gap-3">
-          {hearInstructions(es ? 'Capítulo 3. Toca Leer en voz alta y Sunny lee la página. Toca Pasar página para seguir. Al final hay una pregunta con opciones habladas.' : 'Chapter 3. Tap Read Aloud and Sunny reads the page. Tap Turn Page to keep going. At the end is a quiz with spoken options.')}
+          {hearInstructions(es ? 'Capítulo 3. Toca Leer en voz alta y Lumi lee la página. Toca Pasar página para seguir. Al final hay una pregunta con opciones habladas.' : 'Chapter 3. Tap Read Aloud and Lumi reads the page. Tap Turn Page to keep going. At the end is a quiz with spoken options.')}
           <button type="button" aria-pressed={bonus} onClick={() => { setBonus(!bonus); say(bonus ? (es ? 'Seña extra apagada.' : 'ASL bonus off.') : storyPage.bonus); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${bonus ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Seña extra' : 'ASL Bonus'}: {bonus ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
         </div>
 

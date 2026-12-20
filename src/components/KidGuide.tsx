@@ -1,5 +1,5 @@
 /**
- * Sunny — kid-friendly guide for Luminous Hand.
+ * Lumi — kid-friendly guide for Luminous Hand.
  * Safe by design: every answer is canned and on-device. No external AI,
  * no accounts, no tracking, nothing a kid types or says leaves the device.
  */
@@ -22,12 +22,12 @@ interface Props {
 
 const COPY = {
   en: {
-    title: 'Ask Sunny',
-    intro: "Hi! I'm Sunny, your Luminous Hand friend. Tap a big button and I'll talk you through it.",
-    safety: 'Sunny answers on this device only. No accounts, no tracking.',
-    hearAgain: 'Hear Sunny again',
-    askLabel: 'Type a question for Sunny',
-    askPlaceholder: 'Ask Sunny… try: how do I sign hello?',
+    title: 'Ask Lumi',
+    intro: "Hi! I'm Lumi, your Luminous Hand friend. Tap a big button and I'll talk you through it.",
+    safety: 'Lumi answers on this device only. No accounts, no tracking.',
+    hearAgain: 'Hear Lumi again',
+    askLabel: 'Type a question for Lumi',
+    askPlaceholder: 'Ask Lumi… try: how do I sign hello?',
     askButton: 'Ask',
     buttons: [
       { key: 'letters', label: 'Teach me letters', line: "Let's learn letters! Tap any letter and I'll say it and tell you the hand steps." },
@@ -48,11 +48,11 @@ const COPY = {
     sad: "I'm sorry you're feeling that way. Please tell a grown-up you trust. I'm here, and we can take it slow, one sign at a time.",
   },
   es: {
-    title: 'Pregúntale a Sunny',
-    intro: '¡Hola! Soy Sunny, tu amiga de Luminous Hand. Toca un botón grande y te guío hablando.',
-    safety: 'Sunny responde solo en este dispositivo. Sin cuentas, sin rastreo.',
-    hearAgain: 'Escuchar a Sunny otra vez',
-    askLabel: 'Escribe una pregunta para Sunny',
+    title: 'Pregúntale a Lumi',
+    intro: '¡Hola! Soy Lumi, tu guía de Luminous Hand. Toca un botón grande y te guío hablando.',
+    safety: 'Lumi responde solo en este dispositivo. Sin cuentas, sin rastreo.',
+    hearAgain: 'Escuchar a Lumi otra vez',
+    askLabel: 'Escribe una pregunta para Lumi',
     askPlaceholder: 'Pregunta… prueba: ¿cómo se dice hola en señas?',
     askButton: 'Preguntar',
     buttons: [
@@ -144,7 +144,7 @@ export default function KidGuide({ lang, sound, vibration, contrast, speechRate,
         ))}
       </div>
 
-      <h3 className="mt-5 flex items-center gap-2 text-xl font-black"><HelpCircle aria-hidden="true" />{lang === 'es' ? 'Preguntas para Sunny' : 'Questions for Sunny'}</h3>
+      <h3 className="mt-5 flex items-center gap-2 text-xl font-black"><HelpCircle aria-hidden="true" />{lang === 'es' ? 'Preguntas para Lumi' : 'Questions for Lumi'}</h3>
       <div className="mt-3 flex flex-wrap gap-3">
         {t.questions.map((item) => (
           <button key={item.q} type="button" aria-label={item.q} onClick={() => say(item.a)} className="min-h-16 rounded-full bg-sky-600 px-6 py-3 text-lg font-black text-white shadow focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">
