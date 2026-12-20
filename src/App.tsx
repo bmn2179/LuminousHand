@@ -28,6 +28,7 @@ import KidGuide from './components/KidGuide';
 import CartoonGenerator from './components/CartoonGenerator';
 import CartoonTeacher from './components/CartoonTeacher';
 import Storybook from './components/Storybook';
+import SunnyAgent, { type SunnyAction } from './components/SunnyAgent';
 
 type Lang = 'en' | 'es';
 type TierId = 'explorers' | 'builders' | 'creators';
@@ -1119,7 +1120,8 @@ export default function App() {
   const [activeProfile, setActiveProfile] = useState('Learner 1');
   const [newProfile, setNewProfile] = useState('');
   const [slowSpeech, setSlowSpeech] = useState(false);
-  const [page, setPage] = useState<'cover'|'welcome'|'ch1'|'ch2'|'ch3'>('cover');
+  type BookPage = 'cover'|'welcome'|'ch1'|'ch2'|'ch3'|'lessons'|'games'|'sunny'|'settings'|'dashboard';
+  const [page, setPage] = useState<BookPage>('cover');
   const speechRate = tier.speechRate * (slowSpeech ? 0.75 : 1);
   const { tone, pop } = useAudio();
 
@@ -1128,14 +1130,33 @@ export default function App() {
     setAnnouncement(msg);
     if (settings.sound && settings.voiceGuidance) speak(msg, lang, speechRate);
   }, [lang, settings.sound, settings.voiceGuidance, speechRate]);
-  const PAGES = [
-    { id: 'cover' as const, en: 'Front Cover', es: 'Portada' },
-    { id: 'welcome' as const, en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand' },
-    { id: 'ch1' as const, en: 'Chapter 1: Hands That Shine', es: 'Capítulo 1: Manos que brillan' },
-    { id: 'ch2' as const, en: 'Chapter 2: Sound and Touch Forest', es: 'Capítulo 2: Bosque de sonido y tacto' },
-    { id: 'ch3' as const, en: 'Chapter 3: Picture Book Meadow', es: 'Capítulo 3: Prado del libro ilustrado' },
+  const PAGES: Array<{ id: BookPage; en: string; es: string; tabEn: string; tabEs: string; hintEn: string; hintEs: string }> = [
+    { id: 'cover', en: 'Front Cover', es: 'Portada', tabEn: 'Cover', tabEs: 'Portada', hintEn: 'Tap Open the Book to start. Sunny is in the corner if you need help.', hintEs: 'Toca Abrir el libro para empezar. Sunny está en la esquina si necesitas ayuda.' },
+    { id: 'welcome', en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand', tabEn: 'Welcome', tabEs: 'Inicio', hintEn: 'Choose a chapter, or tap Sunny in the corner and ask.', hintEs: 'Elige un capítulo, o toca a Sunny en la esquina y pregunta.' },
+    { id: 'ch1', en: 'Chapter 1: Hands That Shine', es: 'Capítulo 1: Manos que brillan', tabEn: 'Ch. 1 ASL', tabEs: 'Cap. 1 ASL', hintEn: 'Tap a sign to hear the hand steps. Tap I Signed It when you practice.', hintEs: 'Toca una seña para escuchar los pasos. Toca Ya la signé cuando practiques.' },
+    { id: 'ch2', en: 'Chapter 2: Sound and Touch Forest', es: 'Capítulo 2: Bosque de sonido y tacto', tabEn: 'Ch. 2 Blind', tabEs: 'Cap. 2 Ciegos', hintEn: 'Tap Listen to Scene. Tap left, center, or right. Tap the Braille cell to hear and feel dots.', hintEs: 'Toca Escuchar la escena. Toca izquierda, centro o derecha. Toca la celda Braille.' },
+    { id: 'ch3', en: 'Chapter 3: Picture Book Meadow', es: 'Capítulo 3: Prado del libro ilustrado', tabEn: 'Ch. 3 Kids', tabEs: 'Cap. 3 Niños', hintEn: 'Tap Read Aloud, turn the story page, then hear the quiz options.', hintEs: 'Toca Leer en voz alta, pasa la página y escucha las opciones.' },
+    { id: 'lessons', en: 'Lessons: Letters, Numbers, Colors, Braille, Tracing, and Mirror', es: 'Lecciones: letras, números, colores, Braille, trazo y espejo', tabEn: 'Lessons', tabEs: 'Lecciones', hintEn: 'Pick letters, numbers, or colors. Tap any sign and Sunny says it with the hand steps. Braille, tracing, and the practice mirror are on this page.', hintEs: 'Elige letras, números o colores. Toca una seña y Sunny la dice con los pasos. Braille, trazo y espejo están en esta página.' },
+    { id: 'games', en: 'Games', es: 'Juegos', tabEn: 'Games', tabEs: 'Juegos', hintEn: 'Every game talks. Hear the instructions, hear the options, then tap your answer.', hintEs: 'Todos los juegos hablan. Escucha las instrucciones y las opciones, luego toca tu respuesta.' },
+    { id: 'sunny', en: 'Ask Sunny and Cartoon Studio', es: 'Pregúntale a Sunny y estudio de caricaturas', tabEn: 'Sunny', tabEs: 'Sunny', hintEn: 'Ask Sunny, make a cartoon, or learn with the Cartoon Teacher. Everything stays on this device.', hintEs: 'Pregúntale a Sunny, haz una caricatura o aprende con la maestra. Todo se queda en este dispositivo.' },
+    { id: 'settings', en: 'Settings and Levels', es: 'Ajustes y niveles', tabEn: 'Settings', tabEs: 'Ajustes', hintEn: 'Turn voice, sound, vibration, contrast, and big targets on or off. Pick your level.', hintEs: 'Enciende o apaga voz, sonido, vibración, contraste y botones grandes. Elige tu nivel.' },
+    { id: 'dashboard', en: 'Caregiver Dashboard', es: 'Panel para cuidadores', tabEn: 'Dashboard', tabEs: 'Panel', hintEn: 'Grown-ups: hold the button to open profiles, the sign index, and printable flashcards.', hintEs: 'Adultos: mantén el botón para abrir perfiles, el índice de señas y tarjetas para imprimir.' },
   ];
-  const goPage = (id: typeof page) => { setPage(id); const pg = PAGES.find(x=>x.id===id); if(pg) guide(lang==='es'?pg.es:pg.en); if(settings.vibration && navigator.vibrate) navigator.vibrate(60); window.scrollTo({top:0, behavior: settings.reducedMotion?'auto':'smooth'}); };
+  const goPage = (id: BookPage) => {
+    setPage(id);
+    const idx = PAGES.findIndex(x => x.id === id);
+    const pg = PAGES[idx];
+    if (pg) guide(lang === 'es'
+      ? `Página ${idx + 1} de ${PAGES.length}. ${pg.es}. ${pg.hintEs}`
+      : `Page ${idx + 1} of ${PAGES.length}. ${pg.en}. ${pg.hintEn}`);
+    if (settings.vibration && navigator.vibrate) navigator.vibrate(60);
+    window.scrollTo({ top: 0, behavior: settings.reducedMotion ? 'auto' : 'smooth' });
+  };
+  const sunnyNavigate = (action: SunnyAction) => {
+    if (action === 'letters' || action === 'numbers' || action === 'colors') { setCategory(action); goPage('lessons'); }
+    else if (action === 'mirror') { goPage('lessons'); }
+    else goPage(action);
+  };
   const pageIndex = PAGES.findIndex(x=>x.id===page);
   const tierSigns = useMemo(() => SIGNS.filter((s) => {
     if (s.category === 'letters') return SIGNS.filter((x) => x.category === 'letters').indexOf(s) < tier.letters;
@@ -1174,10 +1195,10 @@ export default function App() {
   return (
     <div className={`${rootClass} ${textScale} ${settings.reducedMotion ? 'reduced-motion' : ''} ${settings.focusGuide ? 'focus-guide' : ''} ${settings.bigTargets ? 'big-targets' : ''}`}>
       <nav aria-label="Skip links" className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:left-4 focus-within:top-4 focus-within:z-50 focus-within:flex focus-within:flex-wrap focus-within:gap-2">
-        <a href="#access" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipAccess}</a>
-        <a href="#signs" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">Skip to signs</a>
-        <a href="#games" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipGames}</a>
-        <a href="#dashboard" className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipDashboard}</a>
+        <button type="button" onClick={() => goPage('settings')} className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipAccess}</button>
+        <button type="button" onClick={() => goPage('lessons')} className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">Skip to signs</button>
+        <button type="button" onClick={() => goPage('games')} className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipGames}</button>
+        <button type="button" onClick={() => goPage('dashboard')} className="rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-950">{t.skipDashboard}</button>
       </nav>
       <div aria-live={settings.screenReader ? 'polite' : 'off'} className="sr-only">{announcement}</div>
 
@@ -1194,6 +1215,7 @@ export default function App() {
             <button type="button" onClick={() => goPage('welcome')} aria-label={lang==='es'?'Abrir el libro':'Open the book'} className="mt-8 min-h-24 w-full rounded-full border-2 border-[#0C1B21] bg-[#1753D5] px-8 py-6 text-3xl font-black text-white shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-8 focus-visible:ring-[#FFB82E]">
               <BookOpen className="mr-3 inline h-10 w-10" aria-hidden="true" />{lang==='es'?'Abrir el libro':'Open the Book'}
             </button>
+            <p className="mt-4 font-black" aria-live="polite">{lang==='es' ? `Página 1 de ${PAGES.length} · Portada` : `Page 1 of ${PAGES.length} · Front Cover`}</p>
           </div>
         </main>
       ) : (<>
@@ -1228,30 +1250,44 @@ export default function App() {
         </div>
 
 
+        <nav aria-label={lang==='es'?'Capítulos del libro':'Book chapters'} className="mt-5 flex flex-wrap gap-2">
+          {PAGES.filter(pg => pg.id !== 'cover').map((pg) => (
+            <button key={pg.id} type="button" aria-current={page===pg.id ? 'page' : undefined} aria-pressed={page===pg.id} onClick={() => goPage(pg.id)} className={`min-h-14 rounded-full border-2 px-4 py-2 font-black shadow-[3px_3px_0_0_#0C1B21] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1753D5] ${page===pg.id ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : settings.contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>
+              {lang==='es' ? pg.tabEs : pg.tabEn}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-live="polite">
+          <p className="text-lg font-black">{lang==='es' ? `Página ${pageIndex+1} de ${PAGES.length}` : `Page ${pageIndex+1} of ${PAGES.length}`} · {lang==='es' ? PAGES[pageIndex].es : PAGES[pageIndex].en}</p>
+          <button type="button" onClick={() => { const pg=PAGES[pageIndex]; const line=lang==='es' ? `Página ${pageIndex+1} de ${PAGES.length}. ${pg.es}. ${pg.hintEs}` : `Page ${pageIndex+1} of ${PAGES.length}. ${pg.en}. ${pg.hintEn}`; announce(line); if (settings.sound) speak(line, lang, speechRate); if (settings.vibration && navigator.vibrate) navigator.vibrate(50); }} className="min-h-14 rounded-full border-2 border-[#0C1B21] bg-[#FFB82E] px-5 py-3 font-black text-[#0C1B21] shadow-[3px_3px_0_0_#0C1B21] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1753D5]">
+            <Volume2 aria-hidden="true" className="mr-2 inline h-5 w-5" />{lang==='es'?'Escuchar instrucciones':'Hear instructions'}
+          </button>
+        </div>
+        <div className="mt-2 flex gap-1.5" aria-hidden="true">
+          {PAGES.map((pg,i)=>(<span key={pg.id} className={`h-2.5 flex-1 rounded-full ${i<=pageIndex ? 'bg-[#1753D5]' : 'bg-slate-300'}`} />))}
+        </div>
+
+        {(page==='welcome'||page==='ch1'||page==='ch2'||page==='ch3') ? (<>
         <Storybook
           lang={lang}
           sound={settings.sound}
           vibration={settings.vibration}
           contrast={settings.contrast}
           speechRate={speechRate}
-          page={page === 'cover' ? 'welcome' : page}
+          page={page}
           announce={announce}
           onChapter={(id) => goPage(id)}
-          onGo={(action) => {
-            const behavior = settings.reducedMotion ? 'auto' : 'smooth';
-            if (action === 'letters' || action === 'numbers' || action === 'colors') { setCategory(action); window.setTimeout(() => document.getElementById('signs')?.scrollIntoView({ behavior }), 300); }
-            else if (action === 'mirror') { window.setTimeout(() => document.getElementById('mirror')?.scrollIntoView({ behavior }), 300); }
-            else { window.setTimeout(() => document.getElementById('games')?.scrollIntoView({ behavior }), 300); }
-          }}
+          onGo={(action) => sunnyNavigate(action)}
         />
+        {page==='welcome' ? (
         <nav aria-label={t.signs} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {([
-            { key: 'letters', label: `${t.letters} A–Z`, icon: <span aria-hidden="true" className="text-4xl font-black text-sky-600">A</span>, action: () => { setPage('ch1'); setCategory('letters'); guide(t.letters); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'numbers', label: `${t.numbers} 1–20`, icon: <span aria-hidden="true" className="text-4xl font-black text-violet-600">5</span>, action: () => { setPage('ch1'); setCategory('numbers'); guide(t.numbers); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'colors', label: t.colors, icon: <Palette aria-hidden="true" className="h-10 w-10 text-pink-500" />, action: () => { setPage('ch1'); setCategory('colors'); guide(t.colors); document.getElementById('signs')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'mirror', label: t.mirror, icon: <Camera aria-hidden="true" className="h-10 w-10 text-sky-600" />, action: () => { setPage('ch3'); guide(t.mirror); document.getElementById('mirror')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'pop', label: t.popCount, icon: <PartyPopper aria-hidden="true" className="h-10 w-10 text-rose-500" />, action: () => { setPage('ch1'); guide(`${t.popCount}. ${t.popHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
-            { key: 'match', label: t.signMatch, icon: <Puzzle aria-hidden="true" className="h-10 w-10 text-emerald-600" />, action: () => { setPage('ch1'); guide(`${t.signMatch}. ${t.matchHint}`); document.getElementById('games')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' }); } },
+            { key: 'letters', label: `${t.letters} A–Z`, icon: <span aria-hidden="true" className="text-4xl font-black text-sky-600">A</span>, action: () => { setCategory('letters'); goPage('lessons'); } },
+            { key: 'numbers', label: `${t.numbers} 1–20`, icon: <span aria-hidden="true" className="text-4xl font-black text-violet-600">5</span>, action: () => { setCategory('numbers'); goPage('lessons'); } },
+            { key: 'colors', label: t.colors, icon: <Palette aria-hidden="true" className="h-10 w-10 text-pink-500" />, action: () => { setCategory('colors'); goPage('lessons'); } },
+            { key: 'mirror', label: t.mirror, icon: <Camera aria-hidden="true" className="h-10 w-10 text-sky-600" />, action: () => goPage('lessons') },
+            { key: 'pop', label: t.popCount, icon: <PartyPopper aria-hidden="true" className="h-10 w-10 text-rose-500" />, action: () => goPage('games') },
+            { key: 'match', label: t.signMatch, icon: <Puzzle aria-hidden="true" className="h-10 w-10 text-emerald-600" />, action: () => goPage('games') },
           ]).map((tile) => (
             <button key={tile.key} type="button" aria-pressed={tile.key === category} onClick={tile.action} className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-[2rem] border-4 p-4 text-center font-black shadow-lg transition hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${settings.contrast ? 'border-yellow-300 bg-black text-yellow-200' : tile.key === category ? 'border-sky-400 bg-white text-slate-950 ring-4 ring-sky-300' : 'border-white bg-white text-slate-950'}`}>
               {tile.icon}
@@ -1259,7 +1295,10 @@ export default function App() {
             </button>
           ))}
         </nav>
+        ) : null}
+        </>) : null}
 
+        {page==='sunny' ? (<>
         <KidGuide
           lang={lang}
           sound={settings.sound}
@@ -1267,17 +1306,7 @@ export default function App() {
           contrast={settings.contrast}
           speechRate={speechRate}
           announce={announce}
-          onGo={(action) => {
-            const behavior = settings.reducedMotion ? 'auto' : 'smooth';
-            if (action === 'letters' || action === 'numbers' || action === 'colors') { setPage('ch1');
-              setCategory(action);
-              window.setTimeout(() => document.getElementById('signs')?.scrollIntoView({ behavior }), 1200);
-            } else if (action === 'mirror') { setPage('ch3');
-              window.setTimeout(() => document.getElementById('mirror')?.scrollIntoView({ behavior }), 1200);
-            } else { setPage('ch1');
-              window.setTimeout(() => document.getElementById('games')?.scrollIntoView({ behavior }), 1200);
-            }
-          }}
+          onGo={(action) => sunnyNavigate(action)}
         />
 
         <CartoonGenerator
@@ -1298,7 +1327,9 @@ export default function App() {
           speechRate={speechRate}
           announce={announce}
         />
+        </>) : null}
 
+        {page==='settings' ? (<>
         <section id="access" aria-label={t.access} className={`${cardClass} mt-5`}>
           <h2 className="flex items-center gap-2 text-xl font-black"><Eye aria-hidden="true" />{t.access}</h2>
           <div className="mt-3 flex flex-wrap gap-3">
@@ -1352,9 +1383,11 @@ export default function App() {
             <div className="h-full bg-gradient-to-r from-emerald-400 to-sky-500" style={{ width: `${progress}%` }} />
           </div>
         </section>
+        </>) : null}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-16">
+      <main className="mx-auto max-w-6xl px-4 pb-28">
+        {page==='lessons' ? (<>
         <section id="signs" className={`${cardClass} no-print`} aria-label={t.signs}>
           <h2 className="flex items-center gap-2 text-2xl font-black"><BookOpen aria-hidden="true" />{t.signs}</h2>
           <div className="mt-4 flex flex-wrap gap-3" role="tablist" aria-label={t.signs}>
@@ -1396,7 +1429,7 @@ export default function App() {
               <div className="flex flex-wrap gap-3">
                 <button type="button" className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => selectRelative(-1)}>{t.previousSign}</button>
                 <button type="button" className="rounded-full bg-slate-900 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => selectRelative(1)}>{t.nextSign}</button>
-                <button type="button" className="rounded-full bg-pink-500 px-8 py-3 text-lg font-black text-white shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => document.getElementById('trace')?.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth' })}>{t.trace}</button>
+                <button type="button" className="rounded-full bg-pink-500 px-8 py-3 text-lg font-black text-white shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => { announce(t.traceHint); if (settings.sound) speak(`${t.trace}. ${t.traceHint}`, lang, speechRate); }}>{t.trace}</button>
                 <button type="button" className="rounded-full bg-blue-600 px-5 py-3 font-bold text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400" onClick={() => speak(label(selected), lang, speechRate)}>
                   <Volume2 className="mr-2 inline h-5 w-5" aria-hidden="true" />{t.hearSign}
                 </button>
@@ -1440,6 +1473,8 @@ export default function App() {
           </section>
         ) : null}
 
+        </>) : null}
+        {page==='games' ? (
         <section id="games" className={`${cardClass} no-print mt-6`} aria-label={t.games}>
           <h2 className="flex items-center gap-2 text-2xl font-black"><Gamepad2 aria-hidden="true" />{t.games}</h2>
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
@@ -1468,6 +1503,8 @@ export default function App() {
           </div>
         </section>
 
+        ) : null}
+        {page==='dashboard' ? (
         <section id="dashboard" className={`${cardClass} mt-6`} aria-label={t.dashboard}>
           <h2 className="text-2xl font-black">{t.dashboard}</h2>
           {!gateOpen ? (
@@ -1521,11 +1558,11 @@ export default function App() {
             </div>
           )}
         </section>
-
+        ) : null}
 
         <nav aria-label={lang==='es'?'Pasar página':'Turn the page'} className="no-print mt-8 flex flex-wrap items-center justify-between gap-3">
-          <button type="button" disabled={pageIndex<=0} onClick={() => goPage(PAGES[pageIndex-1].id)} className="min-h-20 rounded-full bg-slate-900 px-8 py-4 text-xl font-black text-white shadow disabled:opacity-40 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">← {lang==='es'?'Página anterior':'Previous Page'}</button>
-          <span className="font-black" aria-live="polite">{lang==='es'?PAGES[pageIndex].es:PAGES[pageIndex].en}</span>
+          <button type="button" disabled={pageIndex<=0} onClick={() => goPage(PAGES[pageIndex-1].id)} className="min-h-20 rounded-full bg-slate-900 px-8 py-4 text-xl font-black text-white shadow disabled:opacity-40 focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-400">← {lang==='es'?'Atrás':'Back'}</button>
+          <span className="text-center font-black" aria-live="polite">{lang==='es' ? `Página ${pageIndex+1} de ${PAGES.length}` : `Page ${pageIndex+1} of ${PAGES.length}`}<span className="block text-sm opacity-75">{lang==='es'?PAGES[pageIndex].es:PAGES[pageIndex].en}</span></span>
           <button type="button" disabled={pageIndex>=PAGES.length-1} onClick={() => goPage(PAGES[pageIndex+1].id)} className="min-h-20 rounded-full bg-amber-400 px-8 py-4 text-xl font-black text-slate-950 shadow disabled:opacity-40 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-500">{lang==='es'?'Página siguiente':'Next Page'} →</button>
         </nav>
         <footer className="no-print mt-8 text-center font-bold">
@@ -1535,6 +1572,18 @@ export default function App() {
         </footer>
       </main>
       </>)}
+      <SunnyAgent
+        lang={lang}
+        sound={settings.sound}
+        vibration={settings.vibration}
+        contrast={settings.contrast}
+        reducedMotion={settings.reducedMotion}
+        speechRate={speechRate}
+        pageTitle={lang==='es' ? PAGES[pageIndex].es : PAGES[pageIndex].en}
+        pageInstructions={lang==='es' ? PAGES[pageIndex].hintEs : PAGES[pageIndex].hintEn}
+        announce={announce}
+        onNavigate={sunnyNavigate}
+      />
     </div>
   );
 }

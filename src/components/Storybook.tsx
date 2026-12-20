@@ -129,7 +129,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
   const soft = contrast ? 'bg-black text-yellow-200' : 'bg-[#F3F6FD] text-[#0C1B21]';
 
   const chapters = [
-    { id: 'ch1' as const, num: '01', title: es ? 'Capítulo 1 · ASL' : 'Chapter 1 · ASL', head: es ? 'Manos que brillan' : 'Hands That Shine', desc: es ? 'Aprende señas de cada día y deletrea con los dedos con Sunny.' : 'Learn everyday ASL signs and fingerspelling with Sunny.', meta: es ? '4 señas de práctica + letras A–Z reales abajo' : '4 practice signs + the real A–Z lessons below', bg: '#FF7A66', softBg: '#FFDAD6' },
+    { id: 'ch1' as const, num: '01', title: es ? 'Capítulo 1 · ASL' : 'Chapter 1 · ASL', head: es ? 'Manos que brillan' : 'Hands That Shine', desc: es ? 'Aprende señas de cada día y deletrea con los dedos con Sunny.' : 'Learn everyday ASL signs and fingerspelling with Sunny.', meta: es ? '4 señas de práctica + lecciones reales de letras A–Z' : '4 practice signs + the real A–Z lessons page', bg: '#FF7A66', softBg: '#FFDAD6' },
     { id: 'ch2' as const, num: '02', title: es ? 'Capítulo 2 · Ciegos' : 'Chapter 2 · Blind', head: es ? 'Bosque de sonido y tacto' : 'Sound & Touch Forest', desc: es ? 'Narración hablada, sonidos Braille y navegación por sonido.' : 'Spoken narration, Braille sounds, and sound-first navigation.', meta: es ? '4 escenas + celda Braille que suena' : '4 scenes + a Braille cell that sounds', bg: '#006B5A', softBg: '#B7FFEB' },
     { id: 'ch3' as const, num: '03', title: es ? 'Capítulo 3 · Niños' : 'Chapter 3 · Kids', head: es ? 'Prado del libro ilustrado' : 'Picture Book Meadow', desc: es ? 'Cuentos para leer en voz alta, con señas extra y preguntas.' : 'Read-aloud stories with sign-along bonuses and a quiz.', meta: es ? '4 páginas + pregunta del cuento' : '4 pages + story quiz', bg: '#1753D5', softBg: '#DBE1FF' },
   ];
@@ -169,7 +169,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
             {es ? 'Luminous Hand es un libro interactivo donde Sunny adapta cada página: lengua de señas, audio y tacto, o cuentos ilustrados. Todo habla.' : 'Luminous Hand is an interactive learning book where Sunny adapts every page — American Sign Language, audio-and-touch adventures, or illustrated picture tales. Everything talks.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {hearInstructions(es ? 'Bienvenidos a Luminous Hand. Elige un capítulo: Capítulo 1, señas ASL. Capítulo 2, ciegos y Braille. Capítulo 3, libro ilustrado. O toca una lección abajo: letras, números, colores, espejo, juegos.' : 'Welcome to Luminous Hand. Choose a chapter. Chapter 1, ASL signs. Chapter 2, blind and Braille. Chapter 3, picture book. Or tap a lesson below: letters, numbers, colors, practice mirror, and games.')}
+            {hearInstructions(es ? 'Bienvenidos a Luminous Hand. Elige un capítulo: Capítulo 1, señas ASL. Capítulo 2, ciegos y Braille. Capítulo 3, libro ilustrado. O pasa a las páginas de Lecciones y Juegos. Toca a Sunny en la esquina cuando quieras.' : 'Welcome to Luminous Hand. Choose a chapter. Chapter 1, ASL signs. Chapter 2, blind and Braille. Chapter 3, picture book. Or turn to the Lessons and Games pages. Tap Sunny in the corner any time.')}
             <button type="button" onClick={() => { say(es ? 'Empecemos a leer. Capítulo 1, Manos que brillan.' : "Let's start reading. Chapter 1, Hands That Shine."); buzz(60); onChapter('ch1'); }} className={`${stickerBtn} inline-flex min-h-14 items-center gap-2 rounded-full border-[#0C1B21] bg-[#1753D5] px-6 py-3 font-black text-white`}>
               <BookOpen aria-hidden="true" className="h-5 w-5" />{es ? 'Empezar a leer' : 'Start Reading'}
             </button>
@@ -234,7 +234,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           <p className="text-xs font-black uppercase tracking-widest" style={{ color: contrast ? undefined : '#FF7A66' }}>{es ? 'Capítulo 01 · ASL' : 'Chapter 01 · ASL Learning'} · {es ? 'Seña' : 'Sign'} {signIdx + 1} {es ? 'de' : 'of'} 4</p>
           <h2 className="mt-1 text-4xl font-black">{es ? 'Manos que brillan' : 'Hands That Shine'}</h2>
           <div className="mt-3 flex flex-wrap gap-3">
-            {hearInstructions(es ? 'Capítulo 1. Toca una seña para escuchar los pasos. Toca Ya la signé cuando practiques. Abajo están las lecciones reales de letras, números y colores.' : 'Chapter 1. Tap a sign to hear the hand steps. Tap I Signed It when you practice. The real letters, numbers, and colors lessons are below.')}
+            {hearInstructions(es ? 'Capítulo 1. Toca una seña para escuchar los pasos. Toca Ya la signé cuando practiques. Pasa a la página de Lecciones para letras, números y colores reales.' : 'Chapter 1. Tap a sign to hear the hand steps. Tap I Signed It when you practice. Turn to the Lessons page for real letters, numbers, and colors.')}
             <button type="button" aria-pressed={slow} onClick={() => { setSlow(!slow); say(slow ? (es ? 'Velocidad normal.' : 'Normal speed.') : (es ? 'Cámara lenta. Sunny hablará más despacio.' : 'Slow motion. Sunny will speak more slowly.')); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${slow ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Cámara lenta' : 'Slow Motion'}: {slow ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
             <button type="button" aria-pressed={mirror} onClick={() => { setMirror(!mirror); say(mirror ? (es ? 'Espejo apagado.' : 'Mirror off.') : (es ? 'Espejo encendido. La mano se voltea como en un espejo.' : 'Mirror on. The hand flips like a mirror.')); buzz(40); }} className={`${stickerBtn} min-h-14 rounded-full px-5 py-3 font-black ${mirror ? 'border-[#0C1B21] bg-[#FFB82E] text-[#0C1B21]' : contrast ? 'border-yellow-300 bg-black text-yellow-200' : 'border-[#0C1B21] bg-white text-[#0C1B21]'}`}>{es ? 'Espejo' : 'Mirror'}: {mirror ? (es ? 'sí' : 'on') : (es ? 'no' : 'off')}</button>
           </div>
@@ -274,8 +274,8 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           </div>
 
           <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" onClick={() => { say(es ? 'Letras A a Z, abajo.' : 'Letters A to Z, below.'); onGo('letters'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#1753D5] px-6 py-3 font-black text-white`}>{es ? 'Lección de letras A–Z' : 'Letters A–Z lesson'}</button>
-            <button type="button" onClick={() => { say(es ? 'Juegos, abajo. Pop-and-Count y Sign Match hablan.' : 'Games, below. Pop-and-Count and Sign Match both talk.'); onGo('games'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#006B5A] px-6 py-3 font-black text-white`}>{es ? 'Jugar' : 'Play games'}</button>
+            <button type="button" onClick={() => { say(es ? 'Letras A a Z, en la página de Lecciones.' : 'Letters A to Z, on the Lessons page.'); onGo('letters'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#1753D5] px-6 py-3 font-black text-white`}>{es ? 'Lección de letras A–Z' : 'Letters A–Z lesson'}</button>
+            <button type="button" onClick={() => { say(es ? 'Página de juegos. Pop-and-Count y Sign Match hablan.' : 'Games page. Pop-and-Count and Sign Match both talk.'); onGo('games'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#006B5A] px-6 py-3 font-black text-white`}>{es ? 'Jugar' : 'Play games'}</button>
             <button type="button" onClick={() => { say(es ? 'Capítulo 2, Bosque de sonido y tacto.' : 'Chapter 2, Sound and Touch Forest.'); buzz(60); onChapter('ch2'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#FFB82E] px-6 py-3 font-black text-[#0C1B21]`}>{es ? 'Capítulo 2' : 'Chapter 2'} →</button>
           </div>
         </div>
@@ -345,7 +345,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
                   ))}
                 </div>
                 <p aria-live="polite" className="mt-2 font-semibold">{es ? 'Letra' : 'Letter'} {letter}: {es ? 'puntos' : 'dots'} {dots.join(', ')}.</p>
-                <button type="button" onClick={() => { say(es ? 'Las celdas Braille reales están en cada lección de letras, abajo. Un sonido por cada punto levantado.' : 'The real Braille cells are in every letter lesson below. One sound for every raised dot.'); onGo('letters'); }} className={`${stickerBtn} mt-2 min-h-12 rounded-full border-[#0C1B21] bg-[#1753D5] px-5 py-2 font-black text-white`}>{es ? 'Braille en las lecciones' : 'Braille in the lessons'}</button>
+                <button type="button" onClick={() => { say(es ? 'Las celdas Braille reales están en cada lección de letras, en la página de Lecciones. Un sonido por cada punto levantado.' : 'The real Braille cells are in every letter lesson, on the Lessons page. One sound for every raised dot.'); onGo('letters'); }} className={`${stickerBtn} mt-2 min-h-12 rounded-full border-[#0C1B21] bg-[#1753D5] px-5 py-2 font-black text-white`}>{es ? 'Braille en las lecciones' : 'Braille in the lessons'}</button>
               </div>
             </div>
           </div>
@@ -361,7 +361,7 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
           </div>
 
           <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" onClick={() => { say(es ? 'Juegos que hablan, abajo.' : 'Talking games, below.'); onGo('games'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#006B5A] px-6 py-3 font-black text-white`}>{es ? 'Juegos que hablan' : 'Talking games'}</button>
+            <button type="button" onClick={() => { say(es ? 'Página de juegos que hablan.' : 'Talking games page.'); onGo('games'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#006B5A] px-6 py-3 font-black text-white`}>{es ? 'Juegos que hablan' : 'Talking games'}</button>
             <button type="button" onClick={() => { say(es ? 'Capítulo 3, Prado del libro ilustrado.' : 'Chapter 3, Picture Book Meadow.'); buzz(60); onChapter('ch3'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#FFB82E] px-6 py-3 font-black text-[#0C1B21]`}>{es ? 'Capítulo 3' : 'Chapter 3'} →</button>
           </div>
         </div>
@@ -421,8 +421,8 @@ export default function Storybook({ lang, sound, vibration, contrast, speechRate
         </div>
 
         <div className="mt-5 flex flex-wrap gap-3">
-          <button type="button" onClick={() => { say(es ? 'Espejo de práctica, abajo. Tu cámara se queda en tu dispositivo.' : 'Practice mirror, below. Your camera stays on your device.'); onGo('mirror'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#1753D5] px-6 py-3 font-black text-white`}>{es ? 'Espejo de práctica' : 'Practice mirror'}</button>
-          <button type="button" onClick={() => { say(es ? 'Colores, abajo.' : 'Colors, below.'); onGo('colors'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#FF7A66] px-6 py-3 font-black text-[#0C1B21]`}>{es ? 'Colores' : 'Colors'}</button>
+          <button type="button" onClick={() => { say(es ? 'Espejo de práctica, en la página de Lecciones. Tu cámara se queda en tu dispositivo.' : 'Practice mirror, on the Lessons page. Your camera stays on your device.'); onGo('mirror'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#1753D5] px-6 py-3 font-black text-white`}>{es ? 'Espejo de práctica' : 'Practice mirror'}</button>
+          <button type="button" onClick={() => { say(es ? 'Colores, en la página de Lecciones.' : 'Colors, on the Lessons page.'); onGo('colors'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#FF7A66] px-6 py-3 font-black text-[#0C1B21]`}>{es ? 'Colores' : 'Colors'}</button>
           <button type="button" onClick={() => { say(es ? 'Volver a la portada del libro.' : 'Back to the book home.'); buzz(60); onChapter('welcome'); }} className={`${stickerBtn} min-h-14 rounded-full border-[#0C1B21] bg-[#FFB82E] px-6 py-3 font-black text-[#0C1B21]`}>{es ? 'Inicio del libro' : 'Book Home'}</button>
         </div>
       </div>

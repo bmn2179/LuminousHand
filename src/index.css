@@ -81,3 +81,17 @@ canvas {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Sunny cartoon agent */
+@keyframes sunny-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes sunny-jump { 0%,100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-10px) rotate(-3deg); } 60% { transform: translateY(-6px) rotate(3deg); } }
+@keyframes sunny-wave { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+@keyframes sunny-mouth { 0%,100% { transform: scaleY(0.55); } 50% { transform: scaleY(1.15); } }
+.sunny-idle { animation: sunny-bob 2.6s ease-in-out infinite; }
+.sunny-talk { animation: sunny-bob 0.9s ease-in-out infinite; }
+.sunny-celebrate { animation: sunny-jump 0.7s ease-in-out 3; }
+.sunny-wave { animation: sunny-wave 2.2s ease-in-out infinite; }
+.sunny-mouth { animation: sunny-mouth 0.32s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sunny-idle, .sunny-talk, .sunny-celebrate, .sunny-wave, .sunny-mouth { animation: none !important; }
+}
