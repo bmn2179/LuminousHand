@@ -66,12 +66,60 @@ export function pickWarmVoice(lang: 'en' | 'es'): SpeechSynthesisVoice | null {
   return best;
 }
 
+/**
+ * Lumi's speaking noise (Belinda, Dec 20: "when she speaks can she
+ * make a noise"): a soft friendly two-note bloop right before she
+ * talks, finished before the words start so it never overlaps speech.
+ * Deliberately unlike the Braille notes (loud triangle C5–C6): this is
+ * a quiet sine glide at low volume. Throttled so rapid taps (counting
+ * games) don't stack bloops.
+ */
+let lumiCtx: AudioContext | null = null;
+let lastLumiNoiseAt = 0;
+
+export function playLumiNoise(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nowMs = Date.now();
+  if (nowMs - lastLumiNoiseAt < 450) return false;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return false;
+    if (!lumiCtx) lumiCtx = new AudioCtx();
+    if (lumiCtx.state === 'suspended') void lumiCtx.resume();
+    const t0 = lumiCtx.currentTime + 0.02;
+    // Two soft sine bloops: 660 -> 880 Hz, gentle attack, low volume.
+    [[660, 0], [880, 0.11]].forEach(([freq, offset]) => {
+      if (!lumiCtx) return;
+      const osc = lumiCtx.createOscillator();
+      const gain = lumiCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.92, t0 + offset);
+      osc.frequency.exponentialRampToValueAtTime(freq, t0 + offset + 0.07);
+      gain.gain.setValueAtTime(0.0001, t0 + offset);
+      gain.gain.exponentialRampToValueAtTime(0.055, t0 + offset + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.16);
+      osc.connect(gain);
+      gain.connect(lumiCtx.destination);
+      osc.start(t0 + offset);
+      osc.stop(t0 + offset + 0.2);
+    });
+    lastLumiNoiseAt = nowMs;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function speakWarm(text: string, lang: 'en' | 'es', rate: number) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text.trim()) return;
   const synth = window.speechSynthesis;
   const myToken = ++token;
   if (pending !== undefined) window.clearTimeout(pending);
   synth.cancel(); // clear queue: never overlap the previous line
+  // Lumi bloops first; speech waits until the noise finishes.
+  const noised = playLumiNoise();
   // Chrome drops utterances spoken in the same tick as cancel(); brief gap,
   // and only the newest line (token match) is allowed to start.
   pending = window.setTimeout(() => {
@@ -85,7 +133,7 @@ export function speakWarm(text: string, lang: 'en' | 'es', rate: number) {
     utter.volume = 1;
     synth.resume();
     synth.speak(utter);
-  }, 60);
+  }, noised ? 300 : 60);
 }
 
 export function stopSpeech() {

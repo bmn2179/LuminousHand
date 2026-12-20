@@ -4,7 +4,7 @@
  * No cloud AI, no accounts, no tracking: nothing typed leaves the device.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { speakWarm } from '../utils/voice';
+import { playLumiNoise, speakWarm } from '../utils/voice';
 
 type Lang = 'en' | 'es';
 export type SunnyAction = 'letters' | 'numbers' | 'colors' | 'mirror' | 'games' | 'welcome' | 'ch1' | 'ch2' | 'ch3' | 'lessons' | 'sunny' | 'settings';
@@ -139,7 +139,10 @@ export default function SunnyAgent({ lang, sound, vibration, contrast, reducedMo
     announce(line);
     setMood(celebrate ? 'celebrating' : 'talking');
     if (vibration && 'vibrate' in navigator) navigator.vibrate(celebrate ? [60, 70, 60, 70, 140] : [70, 50, 70]);
+    // Explicit Lumi tap always makes her noise, even with sound off;
+    // speech itself still respects the sound setting.
     if (sound) speakWarm(line, lang, speechRate);
+    else playLumiNoise();
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setMood('idle'), Math.min(9000, 1400 + line.length * 55));
   };
