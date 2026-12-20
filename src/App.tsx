@@ -1141,15 +1141,14 @@ export default function App() {
     if (settings.sound && settings.voiceGuidance) speak(msg, lang, speechRate);
   }, [lang, settings.sound, settings.voiceGuidance, speechRate]);
   const PAGES: Array<{ id: BookPage; en: string; es: string; tabEn: string; tabEs: string; hintEn: string; hintEs: string }> = [
-    { id: 'cover', en: 'Front Cover', es: 'Portada', tabEn: 'Cover', tabEs: 'Portada', hintEn: 'Tap Open the Book to start. Sunny is in the corner if you need help.', hintEs: 'Toca Abrir el libro para empezar. Sunny está en la esquina si necesitas ayuda.' },
-    { id: 'welcome', en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand', tabEn: 'Welcome', tabEs: 'Inicio', hintEn: 'Choose a chapter, or tap Sunny in the corner and ask.', hintEs: 'Elige un capítulo, o toca a Sunny en la esquina y pregunta.' },
     { id: 'about', en: 'About Us: Little Hands, Limitless Possibilities', es: 'Nosotros: Manitas, posibilidades sin límites', tabEn: 'About', tabEs: 'Nosotros', hintEn: 'Our story and purpose. Tap Read this page and Sunny reads it aloud.', hintEs: 'Nuestra historia y propósito. Toca Leer esta página y Sunny la lee.' },
+    { id: 'welcome', en: 'Welcome to Luminous Hand', es: 'Bienvenidos a Luminous Hand', tabEn: 'Welcome', tabEs: 'Inicio', hintEn: 'Choose a chapter, or tap Sunny in the corner and ask.', hintEs: 'Elige un capítulo, o toca a Sunny en la esquina y pregunta.' },
+    { id: 'sunny', en: 'Ask Sunny and Cartoon Studio', es: 'Pregúntale a Sunny y estudio de caricaturas', tabEn: 'Sunny', tabEs: 'Sunny', hintEn: 'Ask Sunny, make a cartoon, or learn with the Cartoon Teacher. Everything stays on this device.', hintEs: 'Pregúntale a Sunny, haz una caricatura o aprende con la maestra. Todo se queda en este dispositivo.' },
     { id: 'ch1', en: 'Chapter 1: Hands That Shine', es: 'Capítulo 1: Manos que brillan', tabEn: 'Ch. 1 ASL', tabEs: 'Cap. 1 ASL', hintEn: 'Tap a sign to hear the hand steps. Tap I Signed It when you practice.', hintEs: 'Toca una seña para escuchar los pasos. Toca Ya la signé cuando practiques.' },
     { id: 'ch2', en: 'Chapter 2: Sound and Touch Forest', es: 'Capítulo 2: Bosque de sonido y tacto', tabEn: 'Ch. 2 Blind', tabEs: 'Cap. 2 Ciegos', hintEn: 'Tap Listen to Scene. Tap left, center, or right. Tap the Braille cell to hear and feel dots.', hintEs: 'Toca Escuchar la escena. Toca izquierda, centro o derecha. Toca la celda Braille.' },
     { id: 'ch3', en: 'Chapter 3: Picture Book Meadow', es: 'Capítulo 3: Prado del libro ilustrado', tabEn: 'Ch. 3 Kids', tabEs: 'Cap. 3 Niños', hintEn: 'Tap Read Aloud, turn the story page, then hear the quiz options.', hintEs: 'Toca Leer en voz alta, pasa la página y escucha las opciones.' },
-    { id: 'lessons', en: 'Lessons: Letters, Numbers, Colors, Braille, Tracing, and Mirror', es: 'Lecciones: letras, números, colores, Braille, trazo y espejo', tabEn: 'Lessons', tabEs: 'Lecciones', hintEn: 'Pick letters, numbers, or colors. Tap any sign and Sunny says it with the hand steps. Braille, tracing, and the practice mirror are on this page.', hintEs: 'Elige letras, números o colores. Toca una seña y Sunny la dice con los pasos. Braille, trazo y espejo están en esta página.' },
+    { id: 'lessons', en: 'Lessons and 123: Letters, Numbers 1 to 20, Colors, Braille, Tracing, and Mirror', es: 'Lecciones: letras, números, colores, Braille, trazo y espejo', tabEn: 'Lessons & 123', tabEs: 'Lecciones y 123', hintEn: 'Pick letters, numbers, or colors. Tap any sign and Sunny says it with the hand steps. Braille, tracing, and the practice mirror are on this page.', hintEs: 'Elige letras, números o colores. Toca una seña y Sunny la dice con los pasos. Braille, trazo y espejo están en esta página.' },
     { id: 'games', en: 'Games', es: 'Juegos', tabEn: 'Games', tabEs: 'Juegos', hintEn: 'Every game talks. Hear the instructions, hear the options, then tap your answer.', hintEs: 'Todos los juegos hablan. Escucha las instrucciones y las opciones, luego toca tu respuesta.' },
-    { id: 'sunny', en: 'Ask Sunny and Cartoon Studio', es: 'Pregúntale a Sunny y estudio de caricaturas', tabEn: 'Sunny', tabEs: 'Sunny', hintEn: 'Ask Sunny, make a cartoon, or learn with the Cartoon Teacher. Everything stays on this device.', hintEs: 'Pregúntale a Sunny, haz una caricatura o aprende con la maestra. Todo se queda en este dispositivo.' },
     { id: 'settings', en: 'Settings and Levels', es: 'Ajustes y niveles', tabEn: 'Settings', tabEs: 'Ajustes', hintEn: 'Turn voice, sound, vibration, contrast, and big targets on or off. Pick your level.', hintEs: 'Enciende o apaga voz, sonido, vibración, contraste y botones grandes. Elige tu nivel.' },
     { id: 'dashboard', en: 'Caregiver Dashboard', es: 'Panel para cuidadores', tabEn: 'Dashboard', tabEs: 'Panel', hintEn: 'Grown-ups: hold the button to open profiles, the sign index, and printable flashcards.', hintEs: 'Adultos: mantén el botón para abrir perfiles, el índice de señas y tarjetas para imprimir.' },
   ];
@@ -1223,10 +1222,10 @@ export default function App() {
             <p className="mt-6 text-xs font-black uppercase tracking-widest">Sunny · Luminous Hand</p><h1 className="mt-2 text-5xl font-black uppercase leading-tight sm:text-6xl">Every hand tells a story.</h1>
             <p className="mt-3 text-2xl font-black">{t.motto}</p>
             <p className="mx-auto mt-4 max-w-xl text-xl font-bold">{lang==='es' ? 'Un libro para aprender lengua de señas con sonido, tacto y juego.' : 'A book for learning sign language with sound, touch, and play.'}</p>
-            <button type="button" onClick={() => goPage('welcome')} aria-label={lang==='es'?'Abrir el libro':'Open the book'} className="mt-8 min-h-24 w-full rounded-full border-2 border-[#0C1B21] bg-[#1753D5] px-8 py-6 text-3xl font-black text-white shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-8 focus-visible:ring-[#FFB82E]">
+            <button type="button" onClick={() => goPage('about')} aria-label={lang==='es'?'Abrir el libro':'Open the book'} className="mt-8 min-h-24 w-full rounded-full border-2 border-[#0C1B21] bg-[#1753D5] px-8 py-6 text-3xl font-black text-white shadow-[4px_4px_0_0_#0C1B21] focus:outline-none focus-visible:ring-8 focus-visible:ring-[#FFB82E]">
               <BookOpen className="mr-3 inline h-10 w-10" aria-hidden="true" />{lang==='es'?'Abrir el libro':'Open the Book'}
             </button>
-            <p className="mt-4 font-black" aria-live="polite">{lang==='es' ? `Página 1 de ${PAGES.length} · Portada` : `Page 1 of ${PAGES.length} · Front Cover`}</p>
+            <p className="mt-4 font-black" aria-live="polite">{lang==='es' ? `Portada · Nosotros es la página 1 de ${PAGES.length}` : `Front Cover · About Us is Page 1 of ${PAGES.length}`}</p>
           </div>
         </main>
       ) : (<>
@@ -1634,8 +1633,8 @@ export default function App() {
         contrast={settings.contrast}
         reducedMotion={settings.reducedMotion}
         speechRate={speechRate}
-        pageTitle={lang==='es' ? PAGES[pageIndex].es : PAGES[pageIndex].en}
-        pageInstructions={lang==='es' ? PAGES[pageIndex].hintEs : PAGES[pageIndex].hintEn}
+        pageTitle={page==='cover' ? (lang==='es'?'Portada':'Front Cover') : (lang==='es' ? PAGES[pageIndex].es : PAGES[pageIndex].en)}
+        pageInstructions={page==='cover' ? (lang==='es'?'Toca Abrir el libro. Nosotros es la primera página.':'Tap Open the Book. About Us is the first page.') : (lang==='es' ? PAGES[pageIndex].hintEs : PAGES[pageIndex].hintEn)}
         announce={announce}
         onNavigate={sunnyNavigate}
       />
